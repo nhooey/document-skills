@@ -2,12 +2,12 @@
 
 Agent skills for the mechanics of document formats (Markdown now, as
 `markdown-hygiene-*`), packaged as a Nix flake with
-[agent-skill-flake](https://github.com/nhooey/agent-skill-flake). Each skill
+[agent-skills-nix](https://github.com/nhooey/agent-skills-nix). Each skill
 is a directory under `skills/` with a `SKILL.md` and its own `flake.nix`.
 
 ## Build and test
 
-- `nix develop` enters the dev shell and installs the skills its agents use into `.agents/skills/`: skillspkgs' `skill-collections` combination, taken by the `skills-devshell/` sub-flake, with no additions.
+- `nix develop` enters the dev shell and installs the skills its agents use into `.agents/skills/`: agent-skills-nixpkgs' `skill-collections` combination, taken by the `skills-devshell/` sub-flake, with no additions.
   The combination's `markdown-hygiene-*` skills come from this repository's default branch on GitHub, not from the checkout's `skills/`.
 - `menu` lists the dev shell's commands, each with a line of help.
 - `fmt` (`nix fmt`) formats `*.nix` with nixfmt and `*.md`, `*.yaml` and
@@ -21,7 +21,7 @@ is a directory under `skills/` with a `SKILL.md` and its own `flake.nix`.
   and whose `description` is at most 1,024 characters. A skill listed under
   `trigger-first` in `skill-checks.toml` has a description that opens on
   `trigger-first-prefix` and stays within 500 characters.
-- agent-skill-flake's `skill-layout` and `skill-description` checks enforce
+- agent-skills-nix's `skill-layout` and `skill-description` checks enforce
   these rules, including that no test sits under `skills/`, and read their
   settings from `skill-checks.toml`.
 - Tests live outside the skills, under `tests/`, each language's run by that
