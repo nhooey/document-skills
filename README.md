@@ -7,7 +7,7 @@ These skills cover how a format works: its syntax, escaping, and how it renders 
 What to say and how to structure it, in any format, is the job of the `writing-hygiene-` skills in writing-skills; each skill here names the writing skills it pairs with.
 
 Each skill is a self-contained directory under [`skills/`](skills/) with a `SKILL.md` that an agent loads on demand.
-Skills are built by [`agent-skill-flake`](https://github.com/nhooey/agent-skill-flake).
+Skills are built by [`agent-skills-nix`](https://github.com/nhooey/agent-skills-nix).
 
 ## Skills
 
