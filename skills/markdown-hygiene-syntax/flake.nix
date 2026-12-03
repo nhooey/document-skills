@@ -1,5 +1,5 @@
 {
-  description = "markdown-hygiene-escape-reserved-characters: Agent skill — escape the Markdown characters that would be read as formatting when you mean them literally, by backslash or code span";
+  description = "markdown-hygiene-syntax: Agent skill — Markdown syntax for line breaks, table cells, collapsed sections, escaping reserved characters, safe Mermaid diagrams and GitHub alert callouts";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -12,7 +12,7 @@
     agent-skill-flake.lib.mkSkillFlake {
       inherit nixpkgs;
       source = import ../../source.nix;
-      skillName = "markdown-hygiene-escape-reserved-characters";
+      skillName = "markdown-hygiene-syntax";
       src = ./.;
     };
 }

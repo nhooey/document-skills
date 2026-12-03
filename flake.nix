@@ -122,14 +122,14 @@
             text = builtins.readFile ./tools/doc-skills.sh;
           };
 
-          # The sentence-per-line check from markdown-hygiene-lists-headings-tables,
+          # The sentence-per-line check from markdown-hygiene-syntax,
           # run by Babashka with cmark-gfm, its Markdown parser, on its PATH. Other
           # repositories add it to their treefmt or checks, as that skill's SKILL.md
           # shows. tools/build_sentence_per_line.sh builds it from these
           # attributes.
           sentencePerLine = pkgs.runCommand "markdown-sentence-per-line" {
             nativeBuildInputs = [ pkgs.makeWrapper ];
-            sentencePerLineScript = ./skills/markdown-hygiene-lists-headings-tables/scripts/sentence_per_line.clj;
+            sentencePerLineScript = ./skills/markdown-hygiene-syntax/scripts/sentence_per_line.clj;
             babashka = lib.getExe pkgs.babashka-unwrapped;
             parserPath = lib.makeBinPath [ pkgs.cmark-gfm ];
             meta.mainProgram = "markdown-sentence-per-line";
