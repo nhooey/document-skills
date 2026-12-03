@@ -100,7 +100,7 @@ error.")
 
 ;; Effectful shell
 
-;; Compromise: plan node write-babashka-markdown-library, in github-config
+;; Compromise: plan node write-babashka-markdown-library
 (defn parse-markdown
   "The document tree of Markdown text, from cmark-gfm's XML with source positions."
   [text]

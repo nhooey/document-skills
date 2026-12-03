@@ -1,185 +1,76 @@
 ---
 name: markdown-hygiene-terminal-rendering
-description: >-
-  Load before writing Markdown a person reads in a terminal, such as a coding agent's replies, CLI output, commit and tag messages read with `git log`, and READMEs and notes read with `cat` or `less`. Fits tables to the terminal's width, keeps gaps between multi-line list items, makes every URL a link and puts each command on its own line.
+description: Load before writing or editing Markdown read in a terminal, including coding agent replies, CLI output, commit messages, plan nodes, reports, or READMEs viewed raw. Covers width-fitted and box-drawn tables, glyph width checks, U+2800 list gaps, hard breaks, clickable links, command markers, and Mermaid terminal fallbacks.
 tags: [markdown, terminal, writing]
 ---
 
 # Markdown in a terminal
 
-_Markdown a terminal shows must read well raw and render well in the terminal renderers in common use: tables fitted to the width, glyphs of known width, gaps that survive, and links that can be clicked._
+_Markdown shown in a terminal must read cleanly raw and render cleanly in terminal interfaces: tables fitted to the width, glyphs of verified width, gaps that survive, clickable links, and diagrams that fall back to text._
 
-A terminal draws text on a grid of fixed-width columns. Markdown sent to it
-is either printed raw or passed through a renderer that handles some syntax
-(emphasis, links, lists, tables) and not the rest. Either way, some of what
-a browser would lay out for you is now your job: the gaps between items,
-where a line breaks, the width of each glyph, and which text can be
-clicked. These rules apply on top of ordinary Markdown syntax, so load
-`markdown-hygiene-lists-headings-tables` and
-`markdown-hygiene-escape-reserved-characters` beside this skill.
+A terminal draws text on a fixed-width grid and either prints Markdown raw or passes it through a partial renderer.
+These rules apply on top of `markdown-hygiene-syntax`.
 
-## Tables: plain Markdown tables
+## Tables
 
-A terminal renderer that handles GitHub-flavored Markdown tables, as a
-coding agent's terminal interface does, draws the borders, makes the
-header row bold and wraps long cells to the window. Write a plain Markdown
-table and let it:
+### Placement and formatting
 
-```markdown
-| Step | State | Count |
-| ---- | ----- | ----: |
-| 1    | ✅    |    12 |
-| 2    | 🏃    |     3 |
-```
-
-- **The syntax:** a header row, a delimiter row and the body rows, as
-  `markdown-hygiene-lists-headings-tables` says.
-- **A blank line above and below** every table. A line of text directly
-  under the last row is drawn as one more row of the table, its text in
-  the first cell.
-- **Right-align numbers** with `---:` in the delimiter row, so their digits
-  line up.
-- **Pad the source columns** to their widest cell, so the table also reads
-  where it is shown raw.
-- **Links in a cell** are fine: the renderer makes them clickable there as
-  anywhere else. Keep the label short, since a label that wraps across
-  lines of a cell can stop being clickable.
-- **Short cells.** A cell of a few words keeps each row on a line or two;
-  move longer text to a note under the table.
-- **Not inside a code block.** A table in a fenced block is printed as
-  raw `|` and `---`.
-- **Not inside a list item.** A table indented under a list item is
-  printed as raw pipe rows that run into the item's text, however narrow
-  it is. When an item needs a table, end the list with a blank line, name
-  the item in a line of its own, then a blank line, the table, and a blank
-  line.
+- **Use plain Markdown tables in terminal renderers** (such as coding agent replies), which draw box borders, bold headers, and wrap cells to the window.
+- **Not inside a list item:** a table indented under a list item prints as raw pipe rows glued to the item's text.
+  End the list with a blank line, name the item on its own line, add a blank line, then the table, then a blank line.
+- **Not inside a code block:** a Markdown table inside a fenced block prints as raw `|` and `---`.
+- **Keep cell link labels short:** a link label that wraps across lines in a cell can stop being clickable.
+- **Pad source columns** to their widest cell so the table also reads cleanly when viewed raw.
 
 ### Box-drawn tables
 
-A renderer that handles Markdown tables already draws them with
-box-drawing lines (`┌───┬───┐`), so in a coding agent's replies a plain
-Markdown table is how to get a box-drawn one. Draw the box yourself only
-where nothing renders the Markdown: CLI output, a commit or tag message,
-a README read with `cat` or `less`. There, `scripts/box_table.py` draws
-tab-separated rows on stdin as a box table, with `--right N,M` to
-right-align columns:
+Draw box borders yourself only where nothing renders Markdown: CLI output, commit or tag messages, or a README read with `cat` or `less`.
+`scripts/box_table.py` formats tab-separated stdin as a box table, with `--right N,M` for right-aligned columns:
 
 ```bash
 printf 'Step\tState\tCount\n1\t✅\t12\n2\t🏃\t3\n' | python3 -I scripts/box_table.py --right 2
 ```
 
-Where the text is Markdown that may or may not be rendered, put the
-drawn table in a fenced `text` block, so a renderer keeps its lines as
-drawn. That costs what a rendered table gives:
+In Markdown that may or may not be rendered, wrap a drawn box table in a fenced `text` block so renderers preserve its lines.
+Keep it strictly within the terminal width and out of cells that need clickable links, because code blocks never wrap and print links as plain text.
 
-| Plain Markdown table                   | Box table in a code block                          |
-| -------------------------------------- | -------------------------------------------------- |
-| the renderer wraps cells to the window | lines never wrap, so a too-wide one breaks the box |
-| links stay clickable                   | links and emphasis print as raw text               |
-| reads as `\|` and `---` when shown raw | reads the same raw and rendered                    |
-| widths counted by the renderer         | widths counted by the script, glyph by glyph       |
+### Width budget and column balance
 
-So a box table is drawn to the terminal's width, never past it, and
-holds no link the reader needs to click.
+A rendered table is as wide as the sum of its columns' widest cells, plus 3 columns per column for borders and padding, plus 1.
+Determine the target terminal width in this order:
 
-### Fit the terminal's width, with balanced columns
+1. The latest conversation note saying `The terminal is N columns wide` (added when the window width changes).
+2. Your preferences below (`- Table width: N`).
+3. Otherwise, `100`.
 
-A renderer that wraps cells to the window chooses for itself how to share
-the width out. It often leaves the column with the longest cell wide and
-squeezes the others until they hold a word per line, or breaks words in
-half. Choose the shape yourself, before the renderer has to:
+An agent's shell usually has no TTY, so `$COLUMNS` is empty or `0` and `tput cols` returns `80` regardless of the window.
+When a table exceeds the width budget:
 
-- **Fit the width.** A rendered table is as wide as its columns'
-  widest cells, plus 3 columns per column for the borders and padding,
-  plus 1. Keep that within the reader's terminal width.
-- **Know the width.** In the reader's own shell, it is `$COLUMNS` or
-  `tput cols`. An agent's shell usually has no terminal, so `$COLUMNS` is
-  empty or 0 there and `tput cols` says 80 whatever the window is. Take
-  the width, in this order, from:
-  1. the latest note in the conversation saying "The terminal is N
-     columns wide", which a terminal-width mod adds before a prompt
-     whenever the width has changed since the last one;
-  2. your preferences (below), as `- Table width: N`;
-  3. otherwise, 100.
-- **Balance the columns.** When the table is too wide, shorten the
-  widest cells first, so the columns come out of similar width and none
-  is left with a single word per line: a phrase in place of a sentence, a
-  name in place of a description, the detail moved to a note under the
-  table.
-- **Wrap cells on purpose.** Work out each column's share of the width
-  before writing the cells, then write each cell to fit it: short
-  phrases whose wraps land between words, never inside a name, number or
-  link label. Aim for every column wrapping to about the same number of
-  lines; a table whose one column takes 4 lines while the others take 1
-  is unbalanced even if it fits.
-- **Never narrower than a word.** Leave each column at least as wide as
-  its longest word, link label or code span, since a renderer that must
-  go narrower breaks it in half.
-- **Too many columns:** when shortening isn't enough, split the table in
-  two, or swap its rows and columns, or turn it into a list.
+- **Shorten the widest cells first:** replace sentences with phrases and move detail to a note under the table so columns wrap to similar line counts.
+- **Never squeeze a column narrower than its longest word, link label, or code span**, or the renderer will break tokens mid-word.
+- **When shortening is not enough:** split the table in two, transpose rows and columns, or convert it to a list.
 
-## Glyph widths: check before you use one
+## Glyph widths
 
-A terminal decides each glyph's width itself, and terminals disagree,
-especially about emoji, symbols with an "ambiguous" East Asian width, and
-emoji sequences. A glyph drawn at a width other than the one counted for it
-pushes an underline past its header, shifts a padded source column, and can
-put a rendered table's borders out of line, since the renderer counts
-widths its own way.
+Terminals disagree on emoji, ambiguous East Asian width symbols, and multi-code-point sequences, which breaks table borders and underlines.
 
-- **Count terminal columns, not characters:** an emoji or a CJK character
-  is 2 columns, a combining mark or zero-width joiner 0, and a character
-  followed by U+FE0F (the emoji presentation selector, as in `⚠️`) 2.
-- **Check each new glyph** in the terminals your readers use before putting
-  it in a table or an underline. `scripts/box_table.py --probe GLYPH` draws
-  a small table with the glyph in one row and ASCII in the others, and
-  prints the width the script counts: if the right-hand borders don't line
-  up on screen, that terminal draws the glyph at a different width.
+- **Count terminal columns, not characters:** emoji and CJK characters take 2 columns, combining marks and zero-width joiners take 0, and characters followed by U+FE0F (`⚠️`) aim for 2.
+- **Probe every new glyph** before using it in a table or underline:
 
-  ```bash
-  python3 -I scripts/box_table.py --probe '🔗'
-  ```
+```bash
+python3 -I scripts/box_table.py --probe '🔗'
+```
 
-- **Prefer single-code-point emoji** whose East Asian width is W (most
-  emoji from U+1F300 up, ✅, ❌, ⏳). Avoid in tables:
-  - zero-width-joiner sequences (👩‍💻), flags (🇨🇦) and skin-tone variants,
-    which some terminals draw as 2 columns and others as 4 to 6;
-  - symbols of ambiguous width (①, `→` in some fonts, Greek and Cyrillic in
-    CJK locales), which are 1 column in most terminals and 2 in others;
-  - a symbol that needs U+FE0F to become an emoji (`⚠️`, `❤️`), which some
-    terminals draw at 1 column regardless.
-- **Keep a short list of checked glyphs** per document or tool and use only
-  those; a new one is checked first.
-- **A 1-column glyph alone on its line is safe**, since no alignment depends
-  on it; the separator character below is one.
+If the right-hand borders in the probe output do not align on screen, that terminal disagrees on the glyph's width.
+
+- **Prefer single-code-point wide emoji** (most emoji from U+1F300 up, `✅`, `❌`, `⏳`).
+  Avoid in tables: ZWJ sequences (`👩‍💻`), flags (`🇨🇦`), skin-tone modifiers, ambiguous-width symbols (`①`, `→` in some fonts), and U+FE0F text-to-emoji pairs (`⚠️`, `❤️`).
+- **Keep a short checked set** per document or tool; a glyph alone on its own line is safe because no alignment depends on it.
 
 ## Separator lines between multi-line list items
 
-Items that each run to several lines (an item with a note, sub-items or
-options under it) run together in a terminal unless something parts them.
-The usual Markdown answer, a blank line, doesn't survive:
-
-- **An empty line** between items is folded away by terminal renderers,
-  which treat the list as loose or simply drop it: no gap.
-- **A line of spaces** renders a gap or none, depending on its width and
-  the renderer.
-- **A no-break space (U+00A0)** typed on that line often reaches the
-  terminal as a plain space, so it fails the same way.
-
-What works is a line that is not whitespace but draws as nothing: the
-list's indent, then **U+2800 BRAILLE PATTERN BLANK** (`⠀`), and nothing
-else.
-
-- **The indent** is the column the items' text starts at: 3 spaces under
-  `1. `, 2 under `- `. At any other indent the line ends the list or
-  attaches to the wrong item.
-- **Directly under the item's last line**, with no blank line above or
-  below it. A blank line beside it renders a double gap.
-- **Only where an item is multi-line.** A run of one-line items stays
-  together, with no separator, and the first item follows the list's lead-in
-  or header with none.
-- **It renders one gap** after a simple item, after a loose item with blank
-  lines inside it, and after an item ending in a nested list alike.
+Terminal renderers fold away blank lines, space-only lines, and U+00A0 no-break spaces between multi-line list items, causing items to run together.
+Separate multi-line items with a line containing the item's text-column indent followed by **U+2800 BRAILLE PATTERN BLANK** (`⠀`) and nothing else:
 
 ```text
 1. **First decision:** the summary line.
@@ -193,118 +84,70 @@ else.
 4. **Another one-line item.**
 ```
 
-U+2800 is invisible in most editors too, so check a draft by searching for
-the character (`grep -n $'\u2800'` in bash or zsh) rather than by eye.
+- **Indent to the parent's text column:** 3 spaces under `1. `, 2 under `- `.
+- **Place directly under the item's last line** with no blank line above or below it, or renderers draw a double gap.
+- **Use only after multi-line items:** consecutive one-line items and the first item after a lead-in take no separator.
+- **Verify invisibles by search:** `grep -n $'\u2800'` confirms placement when the character is invisible in an editor.
 
 ## Header lines and hard line breaks
 
-A single newline is a soft break, which a renderer joins into one line with
-a space. A header line followed by a decorative underline, a label line
-followed by its value, or any two lines that must stay two lines, needs a
-**hard line break: 2 trailing spaces** at the end of the first line (a
-trailing backslash also works in CommonMark but shows as a literal `\` when
-printed raw).
+Two lines that must stay stacked (such as a header above a decorative underline, or a label above its value) need **2 trailing spaces** at the end of the first line.
+A trailing backslash works in CommonMark but prints as a literal `\` when viewed raw.
 
 ```text
 **Waiting:**··
 ▔▔▔▔▔▔▔▔▔▔▔▔
 ```
 
-(`··` stands for the 2 trailing spaces.) An underline drawn with a glyph
-such as `▔` U+2594 or `━` U+2501 takes one glyph per column of the header
-line, counting each emoji in the header as 2, so it ends exactly under the
-header's last character. Check that your editor or formatter keeps trailing
-spaces in the files where you rely on them.
-
-A Markdown file read raw, with `cat` or `less`, has each sentence on a line of its own, as `markdown-hygiene-lists-headings-tables` lays out, and the terminal wraps a long one at the window's edge.
-A commit message is the exception: `git log` indents it and git's other tools show it as written, so its body stays wrapped at 72 columns.
+Draw underlines (`▔` U+2594 or `━` U+2501) at one glyph per column of the header, counting each emoji as 2 columns.
+Repository Markdown files keep one sentence per line for raw viewing (`cat`, `less`), while commit messages stay wrapped at 72 columns for `git log`.
 
 ## Links
 
-- **Every URL is a Markdown link** with a label that says what it opens:
-  `[the trial projection](http://127.0.0.1:8765/projection)`. Most
-  terminals and terminal renderers make it clickable and show only the
-  label. A local served page needs this as much as a web page.
-- **Never a bare URL.** A long one wraps across lines and stops being
-  clickable, and the reader can't tell what it opens until they open it.
-- **Never inside a code block**, where it is printed as text and can't be
-  clicked. A Markdown table's cell can hold a link, as
-  [Tables: plain Markdown tables](#tables-plain-markdown-tables) says.
-- **Text the reader copies** (a prompt, a config snippet) stays in its
-  code block, URL included: there the point is copying the exact text, not
-  clicking. A command to run follows
-  [Commands for the reader to run](#commands-for-the-reader-to-run).
+- **Make every URL a Markdown link** with a descriptive label (`[the trial projection](http://127.0.0.1:8765/projection)`), including local URLs.
+- **Never emit bare URLs:** long URLs wrap across lines and stop being clickable.
+- **Never put clickable links inside code blocks:** keep URLs inside code blocks only when the block is literal config or prompt text meant to be copied verbatim.
 
 ## Commands for the reader to run
 
-Put each command on one line of its own, with its marker and the command
-on that same line, the command in inline code:
+Put each command on its own line with its marker followed by the command in inline code, joined with `&&` so the reader copies a single line:
 
-- **`✴️ ❯`** for anything the reader types at the coding agent's prompt.
-  - **A shell command** the agent's session can run starts with the
-    agent's shell prefix and a space, inside the inline code: in Claude
-    Code, `✴️ ❯` then `` `! git status` ``. The reader copies from the `!`
-    to the end of the line and pastes it at the prompt; the command runs
-    in the session and its output lands in the conversation.
-  - **A slash command** or other prompt input has no prefix: `✴️ ❯` then
-    `` `/review` ``.
-- **`💻 ❯`** for a command to run in the reader's own terminal, outside
-  the agent: `💻 ❯` then `` `sudo darwin-rebuild switch` ``.
+- **`✴️ ❯`** for input typed at the coding agent's prompt:
+  - Shell commands the session can run start with the agent's shell prefix inside inline code (in Claude Code, `✴️ ❯` `` `! git status` ``) so the output lands in the conversation.
+  - Slash commands or prompt inputs omit the prefix (`✴️ ❯` `` `/review` ``).
+- **`💻 ❯`** for commands run in the reader's own terminal (`💻 ❯` `` `sudo darwin-rebuild switch` ``): use this for interactive/TTY tools, `sudo`/password prompts, long-running switches or watch loops, and commands needing an environment the agent session lacks.
 
-Choose `✴️ ❯` with `!` when the command runs to completion on its own and
-its output helps the conversation. Choose `💻 ❯` when the command:
+Both markers are safe on their own lines; probe their widths before putting either in a table.
 
-- is interactive or needs a TTY, such as an editor, a pager or a prompt;
-- asks for a password, such as `sudo`;
-- runs for a long time, such as a system switch or a watch loop;
-- needs a shell environment the agent's session doesn't have.
+## Mermaid diagrams in a terminal
 
-Either way the command fits on one line, since the reader copies a single
-line: join steps with `&&` rather than splitting them.
+Terminal interfaces and raw pagers do not render `mermaid` fenced blocks and print raw graph DSL instead.
+Never emit a raw Mermaid block when the output is read in a terminal:
 
-Both markers are safe on a line of their own; check their widths before
-putting one in a table.
+- **Hierarchies and dependency trees:** fall back to an indented tree (`├──` / `└──` in a fenced `text` block) or a nested list.
+- **State tables, matrices, and comparisons:** fall back to a compact Markdown table fitted to the terminal width.
+- **Short pipelines and flows:** fall back to a concise single-line or compact ASCII flow (`A -> B -> C`) inside a fenced `text` block.
 
 ## Nothing folds
 
-A terminal has no collapsed sections.
-A `<details>` block read there shows all of its content, usually with its tags as text around it, so leave the tags out of anything read in a terminal, a commit message included.
-Order does the fold's work, as `writing-hygiene-progressive-disclosure` says: the summary and what needs action first, and the detail last, or left out with the file or command that shows it.
-
-## When to apply
-
-- Writing Markdown that a person reads in a terminal: a coding agent's
-  replies, CLI output, commit and tag messages, a README read with `cat`,
-  `less` or `glow`.
-- Putting a table, an emoji, a decorative underline or a link into such
-  text.
-- A list's items run together, a table's borders don't line up, or a link
-  can't be clicked in the terminal.
-- A table is wider than the terminal, or one of its columns wraps to a
-  word per line.
-- Asking the reader to run a command.
+Terminals do not collapse `<details>` blocks and print their tags as literal text.
+Omit `<details>` in terminal replies, CLI output, and commit messages; use order instead (summary and required actions first, detail last or referenced by path/command), as `writing-hygiene-progressive-disclosure` says.
 
 ## Your preferences
 
 !`cat "$(dirname "${CLAUDE_SKILL_DIR}")/markdown-hygiene-terminal-rendering.preferences.md" "${CLAUDE_PROJECT_DIR}/.agents/skills/markdown-hygiene-terminal-rendering.preferences.md" 2>/dev/null || true`
 
-If your agent doesn't run the line above, read these files yourself if they
-exist: `markdown-hygiene-terminal-rendering.preferences.md` next to this skill's folder, then
-`.agents/skills/markdown-hygiene-terminal-rendering.preferences.md` in the project. A project's
-file overrides the user's, and the user's overrides this skill's defaults.
-
-A preferences file can set the terminal width tables must fit, as
-`- Table width: 120`.
+If your agent doesn't run the line above, read `markdown-hygiene-terminal-rendering.preferences.md` next to this skill's folder, then `.agents/skills/markdown-hygiene-terminal-rendering.preferences.md` in the project.
+A project's file overrides the user's, and the user's overrides this skill's defaults.
+A preferences file can set the terminal width tables must fit, as `- Table width: 120`.
 
 ## Related skills
 
-When one of these applies and it's in your skill listing, load it
-without asking. If it isn't in your listing, tell the user which skill is
-missing and ask whether to install it from the same collection this skill
-came from; don't apply it from memory.
+When one of these applies and it's in your skill listing, load it without asking.
+If it isn't in your listing, tell the user which skill is missing and ask whether to install it from the same collection this skill came from; don't apply it from memory.
 
-- `markdown-hygiene-lists-headings-tables`: the Markdown syntax for lists, headings and tables these rules build on.
-- `markdown-hygiene-escape-reserved-characters`: escaping characters that Markdown would read as formatting.
-- `writing-hygiene-progressive-disclosure`: the order that stands in for a fold, summary first and detail last or on request.
-- `coding-agent-kanban-turn-responses`: an agent's turn responses, which apply these rules to their lists, tables and links.
+- `markdown-hygiene-syntax`: Markdown syntax for line breaks, table cells, collapsed sections, escaping, Mermaid diagrams, and GitHub callouts.
+- `writing-hygiene-information-shape`: deciding between prose, lists, tables, diagrams, and callouts.
+- `writing-hygiene-progressive-disclosure`: ordering summary, actions, and detail where nothing folds.
+- `coding-agent-kanban-turn-responses`: coding agent turn responses applying these terminal rules.
 - `coding-agent-skill-references`: where this skill's preferences files live and who writes them.
