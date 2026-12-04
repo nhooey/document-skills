@@ -5,7 +5,8 @@
 {:tasks
  {test {:doc "Run the Babashka tests under tests/"
         :extra-paths ["skills/markdown-hygiene-syntax/scripts"
-                      "tests/markdown-hygiene-syntax"]
+                      "tests/markdown-hygiene-syntax"
+                      "tools"]
         :requires ([clojure.test :as t]
                    [sentence-per-line-test])
         :task (let [{:keys [fail error]} (t/run-all-tests (re-pattern ".+-test"))]

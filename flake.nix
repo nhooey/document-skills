@@ -32,6 +32,13 @@
         treefmt-nix.follows = "treefmt-nix";
       };
     };
+    # Unicode CLDR sentence-break suppressions (`common/segments/en.xml`),
+    # compiled at build time alongside nixpkgs' `unicode-character-database`
+    # into an EDN data file for `markdown-sentence-per-line`.
+    unicode-cldr = {
+      url = "github:unicode-org/cldr/release-49";
+      flake = false;
+    };
   };
 
   outputs =
@@ -122,6 +129,15 @@
             text = builtins.readFile ./tools/doc-skills.sh;
           };
 
+          # Compiled UCD SentenceBreakProperty.txt + CLDR common/segments/en.xml
+          # data file, consumed at runtime by markdown-sentence-per-line.
+          sentenceBreakData = pkgs.runCommand "sentence-break-data.edn" {
+            nativeBuildInputs = [ pkgs.babashka-unwrapped ];
+            compiler = ./tools/compile_sentence_break_data.clj;
+            ucdFile = "${pkgs.unicode-character-database}/share/unicode/auxiliary/SentenceBreakProperty.txt";
+            cldrFile = "${inputs.unicode-cldr}/common/segments/en.xml";
+          } (builtins.readFile ./tools/build_sentence_break_data.sh);
+
           # The sentence-per-line check from markdown-hygiene-syntax,
           # run by Babashka with cmark-gfm, its Markdown parser, on its PATH. Other
           # repositories add it to their treefmt or checks, as that skill's SKILL.md
@@ -130,6 +146,7 @@
           sentencePerLine = pkgs.runCommand "markdown-sentence-per-line" {
             nativeBuildInputs = [ pkgs.makeWrapper ];
             sentencePerLineScript = ./skills/markdown-hygiene-syntax/scripts/sentence_per_line.clj;
+            inherit sentenceBreakData;
             babashka = lib.getExe pkgs.babashka-unwrapped;
             parserPath = lib.makeBinPath [ pkgs.cmark-gfm ];
             meta.mainProgram = "markdown-sentence-per-line";
@@ -183,12 +200,14 @@
                 ./bb.edn
                 (lib.fileset.fileFilter (file: file.hasExt "clj") ./skills)
                 (lib.fileset.fileFilter (file: file.hasExt "clj") ./tests)
+                (lib.fileset.fileFilter (file: file.hasExt "clj") ./tools)
               ];
             };
             nativeBuildInputs = [
               pkgs.babashka-unwrapped
               pkgs.cmark-gfm
             ];
+            SENTENCE_BREAK_DATA = sentenceBreakData;
             SENTENCE_PER_LINE = lib.getExe sentencePerLine;
           } (builtins.readFile ./tools/bb-test-check.sh);
 
@@ -199,6 +218,13 @@
           devshells.default.packages = [
             testPython
             pkgs.cmark-gfm
+          ];
+
+          devshells.default.env = [
+            {
+              name = "SENTENCE_BREAK_DATA";
+              value = sentenceBreakData;
+            }
           ];
 
           # The repository's own commands, beside the module's check / fmt /
