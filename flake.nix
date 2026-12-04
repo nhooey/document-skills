@@ -264,6 +264,10 @@
               "*.yaml"
               "*.yml"
             ];
+            settings.formatter.markdown-sentence-per-line = {
+              command = lib.getExe sentencePerLine;
+              includes = [ "*.md" ];
+            };
           };
         };
     };
