@@ -1,3 +1,3 @@
 [description]
-trigger-first = ["markdown-hygiene-syntax", "markdown-hygiene-terminal-rendering"]
+trigger-first = ["markdown-hygiene"]
 trigger-first-prefix = "Load before "

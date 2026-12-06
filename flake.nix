@@ -63,6 +63,10 @@
         # scripts/ are installed. Lower-case names only, so a skill's
         # README.md stays in the repo for people instead of being installed.
         extraFiles = [ "[a-z]*.md" ];
+        extraDirs = [
+          "harness"
+          "model-tiers"
+        ];
         # Name the aggregate by owner+topic (agent-skills-nhooey-document-all)
         # rather than the owner-wide `agent-skills-nhooey-all`. The owner-wide
         # key would collide across all repos this owner publishes under
@@ -138,14 +142,14 @@
             cldrFile = "${inputs.unicode-cldr}/common/segments/en.xml";
           } (builtins.readFile ./tools/build_sentence_break_data.sh);
 
-          # The sentence-per-line check from markdown-hygiene-syntax,
+          # The sentence-per-line check from markdown-hygiene,
           # run by Babashka with cmark-gfm, its Markdown parser, on its PATH. Other
-          # repositories add it to their treefmt or checks, as that skill's SKILL.md
-          # shows. tools/build_sentence_per_line.sh builds it from these
+          # repositories add it to their treefmt or checks, as that skill's references
+          # show. tools/build_sentence_per_line.sh builds it from these
           # attributes.
           sentencePerLine = pkgs.runCommand "markdown-sentence-per-line" {
             nativeBuildInputs = [ pkgs.makeWrapper ];
-            sentencePerLineScript = ./skills/markdown-hygiene-syntax/scripts/sentence_per_line.clj;
+            sentencePerLineScript = ./skills/markdown-hygiene/scripts/sentence_per_line.clj;
             inherit sentenceBreakData;
             babashka = lib.getExe pkgs.babashka-unwrapped;
             parserPath = lib.makeBinPath [ pkgs.cmark-gfm ];
@@ -179,6 +183,7 @@
                   ]
                   ++ lib.concatMap (name: [
                     (lib.fileset.maybeMissing (./skills + "/${name}/SKILL.md"))
+                    (lib.fileset.maybeMissing (./skills + "/${name}/harness"))
                     (lib.fileset.maybeMissing (./skills + "/${name}/scripts"))
                   ]) skillDirs
                 );

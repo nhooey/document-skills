@@ -1,15 +1,7 @@
----
-name: markdown-hygiene-terminal-rendering
-description: Load before writing or editing Markdown read in a terminal, including coding agent replies, CLI output, commit messages, plan nodes, reports, or READMEs viewed raw. Covers width-fitted and box-drawn tables, glyph width checks, U+2800 list gaps, hard breaks, clickable links, command markers, and Mermaid terminal fallbacks.
-tags: [markdown, terminal, writing]
----
-
 # Markdown in a terminal
 
-_Markdown shown in a terminal must read cleanly raw and render cleanly in terminal interfaces: tables fitted to the width, glyphs of verified width, gaps that survive, clickable links, and diagrams that fall back to text._
-
 A terminal draws text on a fixed-width grid and either prints Markdown raw or passes it through a partial renderer.
-These rules apply on top of `markdown-hygiene-syntax`.
+These rules apply on top of [`syntax.md`](syntax.md).
 
 ## Tables
 
@@ -39,8 +31,8 @@ Keep it strictly within the terminal width and out of cells that need clickable 
 A rendered table is as wide as the sum of its columns' widest cells, plus 3 columns per column for borders and padding, plus 1.
 Determine the target terminal width in this order:
 
-1. The latest conversation note saying `The terminal is N columns wide` (added when the window width changes).
-2. Your preferences below (`- Table width: N`).
+1. The latest conversation note stating the terminal width (if the harness provides one).
+2. Your preferences (`- Table width: N`).
 3. Otherwise, `100`.
 
 An agent's shell usually has no TTY, so `$COLUMNS` is empty or `0` and `tput cols` returns `80` regardless of the window.
@@ -70,19 +62,7 @@ If the right-hand borders in the probe output do not align on screen, that termi
 ## Separator lines between multi-line list items
 
 Terminal renderers fold away blank lines, space-only lines, and U+00A0 no-break spaces between multi-line list items, causing items to run together.
-Separate multi-line items with a line containing the item's text-column indent followed by **U+2800 BRAILLE PATTERN BLANK** (`⠀`) and nothing else:
-
-```text
-1. **First decision:** the summary line.
-   A note under the summary.
-   ⠀
-2. **Second decision:** the summary line.
-   - an option
-   - another option
-   ⠀
-3. **A one-line item.**
-4. **Another one-line item.**
-```
+Separate multi-line items with a line containing the item's text-column indent followed by **U+2800 BRAILLE PATTERN BLANK** (`⠀`) and nothing else.
 
 - **Indent to the parent's text column:** 3 spaces under `1. `, 2 under `- `.
 - **Place directly under the item's last line** with no blank line above or below it, or renderers draw a double gap.
@@ -93,12 +73,6 @@ Separate multi-line items with a line containing the item's text-column indent f
 
 Two lines that must stay stacked (such as a header above a decorative underline, or a label above its value) need **2 trailing spaces** at the end of the first line.
 A trailing backslash works in CommonMark but prints as a literal `\` when viewed raw.
-
-```text
-**Waiting:**··
-▔▔▔▔▔▔▔▔▔▔▔▔
-```
-
 Draw underlines (`▔` U+2594 or `━` U+2501) at one glyph per column of the header, counting each emoji as 2 columns.
 Repository Markdown files keep one sentence per line for raw viewing (`cat`, `less`), while commit messages stay wrapped at 72 columns for `git log`.
 
@@ -112,9 +86,7 @@ Repository Markdown files keep one sentence per line for raw viewing (`cat`, `le
 
 Put each command on its own line with its marker followed by the command in inline code, joined with `&&` so the reader copies a single line:
 
-- **`✴️ ❯`** for input typed at the coding agent's prompt:
-  - Shell commands the session can run start with the agent's shell prefix inside inline code (in Claude Code, `✴️ ❯` `` `! git status` ``) so the output lands in the conversation.
-  - Slash commands or prompt inputs omit the prefix (`✴️ ❯` `` `/review` ``).
+- **`✴️ ❯`** for input typed at the coding agent's prompt (slash commands, prompt inputs, or shell commands the session can run using the harness's shell prefix).
 - **`💻 ❯`** for commands run in the reader's own terminal (`💻 ❯` `` `sudo darwin-rebuild switch` ``): use this for interactive/TTY tools, `sudo`/password prompts, long-running switches or watch loops, and commands needing an environment the agent session lacks.
 
 Both markers are safe on their own lines; probe their widths before putting either in a table.
@@ -131,23 +103,4 @@ Never emit a raw Mermaid block when the output is read in a terminal:
 ## Nothing folds
 
 Terminals do not collapse `<details>` blocks and print their tags as literal text.
-Omit `<details>` in terminal replies, CLI output, and commit messages; use order instead (summary and required actions first, detail last or referenced by path/command), as `writing-hygiene-progressive-disclosure` says.
-
-## Your preferences
-
-!`cat "$(dirname "${CLAUDE_SKILL_DIR}")/markdown-hygiene-terminal-rendering.preferences.md" "${CLAUDE_PROJECT_DIR}/.agents/skills/markdown-hygiene-terminal-rendering.preferences.md" 2>/dev/null || true`
-
-If your agent doesn't run the line above, read `markdown-hygiene-terminal-rendering.preferences.md` next to this skill's folder, then `.agents/skills/markdown-hygiene-terminal-rendering.preferences.md` in the project.
-A project's file overrides the user's, and the user's overrides this skill's defaults.
-A preferences file can set the terminal width tables must fit, as `- Table width: 120`.
-
-## Related skills
-
-When one of these applies and it's in your skill listing, load it without asking.
-If it isn't in your listing, tell the user which skill is missing and ask whether to install it from the same collection this skill came from; don't apply it from memory.
-
-- `markdown-hygiene-syntax`: Markdown syntax for line breaks, table cells, collapsed sections, escaping, Mermaid diagrams, and GitHub callouts.
-- `writing-hygiene-information-shape`: deciding between prose, lists, tables, diagrams, and callouts.
-- `writing-hygiene-progressive-disclosure`: ordering summary, actions, and detail where nothing folds.
-- `coding-agent-kanban-turn-responses`: coding agent turn responses applying these terminal rules.
-- `coding-agent-skill-references`: where this skill's preferences files live and who writes them.
+Omit `<details>` in terminal replies, CLI output, and commit messages; use order instead (summary and required actions first, detail last or referenced by path/command), as `writing-hygiene` says.

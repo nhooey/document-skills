@@ -4,8 +4,8 @@
 ;; here whose name ends in -test runs.
 {:tasks
  {test {:doc "Run the Babashka tests under tests/"
-        :extra-paths ["skills/markdown-hygiene-syntax/scripts"
-                      "tests/markdown-hygiene-syntax"
+        :extra-paths ["skills/markdown-hygiene/scripts"
+                      "tests/markdown-hygiene"
                       "tools"]
         :requires ([clojure.test :as t]
                    [sentence-per-line-test])
