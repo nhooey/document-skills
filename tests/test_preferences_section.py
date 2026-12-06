@@ -20,9 +20,15 @@ SKILLS = Path(__file__).resolve().parents[1] / "skills"
 
 SECTIONS = sorted(
     path
-    for path in SKILLS.glob("*/SKILL.md")
+    for pattern in ("*/SKILL.md", "*/harness/*.md")
+    for path in SKILLS.glob(pattern)
     if "## Your preferences" in path.read_text(encoding="utf-8").splitlines()
 )
+
+
+def skill_name(path: Path) -> str:
+    """The skill folder name owning `path` (either `<skill>/SKILL.md` or `<skill>/harness/*.md`)."""
+    return path.parents[1].name if path.parent.name == "harness" else path.parent.name
 
 
 def command_line(path: Path) -> str:
@@ -45,14 +51,14 @@ def run(line: str, skill_dir: Path, project: Path) -> str:
 
 
 def test_sections_exist() -> None:
-    assert SECTIONS, f"no SKILL.md under {SKILLS} has a `## Your preferences` section"
+    assert SECTIONS, f"no SKILL.md or harness/*.md under {SKILLS} has a `## Your preferences` section"
 
 
-@pytest.mark.parametrize("path", SECTIONS, ids=lambda path: path.parent.name)
+@pytest.mark.parametrize("path", SECTIONS, ids=skill_name)
 def test_the_line_reads_both_files_through_a_symlinked_skill_folder(
     path: Path, tmp_path: Path
 ) -> None:
-    skill = path.parent.name
+    skill = skill_name(path)
     store = tmp_path / "nix" / "store" / "hash-skill" / "share" / "claude-skills" / skill
     store.mkdir(parents=True)
     skills = tmp_path / "home dir" / ".claude" / "skills"
@@ -68,8 +74,8 @@ def test_the_line_reads_both_files_through_a_symlinked_skill_folder(
     assert run(command_line(path), skills / skill, project) == "- User: yes\n- Project: yes\n"
 
 
-@pytest.mark.parametrize("path", SECTIONS, ids=lambda path: path.parent.name)
+@pytest.mark.parametrize("path", SECTIONS, ids=skill_name)
 def test_the_line_prints_nothing_when_neither_file_exists(path: Path, tmp_path: Path) -> None:
-    skill_dir = tmp_path / "home dir" / ".claude" / "skills" / path.parent.name
+    skill_dir = tmp_path / "home dir" / ".claude" / "skills" / skill_name(path)
     skill_dir.mkdir(parents=True)
     assert run(command_line(path), skill_dir, tmp_path / "the project") == ""

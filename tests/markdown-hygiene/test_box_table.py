@@ -1,7 +1,7 @@
 """Tests for the skill's scripts/box_table.py: unit tests of its pure functions, then the command.
 
 `tests/conftest.py` puts the skill's `scripts/` on `sys.path`. Run them in the dev shell with
-`doc-skills test markdown-hygiene-terminal-rendering`; `nix flake check` runs them as
+`doc-skills test markdown-hygiene`; `nix flake check` runs them as
 `checks.<system>.pytest`.
 """
 
