@@ -9,8 +9,8 @@ Detailed syntax rules for repository Markdown files and GitHub-rendered Markdown
   Split a sentence that runs too long into two sentences, align continuation sentences inside list items to the item's text column, and keep Prettier's `proseWrap` at `"preserve"`.
 - **Text posted to GitHub:** GitHub turns every newline inside a comment, issue, pull request body, or review comment into a visible line break.
   Join each paragraph into one line there and separate paragraphs with a blank line; lists, tables, and code blocks keep their own lines.
-- **Commit messages:** keep the body wrapped at 72 columns for `git log`, as `git-hygiene-and-workflows` says.
-  A tool copying a commit body into a pull request joins paragraph lines first, as `github-pull-requests` does.
+- **Commit messages:** write unwrapped paragraphs or one sentence per line with no mid-sentence hard line wrapping, as `git-hygiene-and-workflows` says.
+  Unwrapped commit bodies mirror cleanly into GitHub pull request descriptions without stray mid-sentence breaks, as `github-pull-requests` does.
 - **Hard line breaks:** end a line with two trailing spaces or a trailing `\` only where line structure matters, such as a label line above its value.
 
 ### Checking one sentence per line

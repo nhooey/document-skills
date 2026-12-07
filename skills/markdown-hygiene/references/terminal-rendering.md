@@ -74,7 +74,7 @@ Separate multi-line items with a line containing the item's text-column indent f
 Two lines that must stay stacked (such as a header above a decorative underline, or a label above its value) need **2 trailing spaces** at the end of the first line.
 A trailing backslash works in CommonMark but prints as a literal `\` when viewed raw.
 Draw underlines (`▔` U+2594 or `━` U+2501) at one glyph per column of the header, counting each emoji as 2 columns.
-Repository Markdown files keep one sentence per line for raw viewing (`cat`, `less`), while commit messages stay wrapped at 72 columns for `git log`.
+Repository Markdown files and commit messages keep one sentence per line (or unwrapped paragraphs) with no mid-sentence hard line wrapping.
 
 ## Links
 

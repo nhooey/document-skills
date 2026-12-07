@@ -1,6 +1,6 @@
 ---
 name: markdown-hygiene
-description: Load before writing or editing Markdown in repo files, GitHub issues/PRs, commit messages, or terminal replies.
+description: Load before writing or editing repo Markdown, PR descriptions, GitHub issues, commit messages, terminal replies, or inline code backticks.
 tags: [markdown, terminal, writing]
 ---
 
@@ -22,12 +22,13 @@ This skill covers the Markdown mechanics that make those structures render clean
 
 ## Core rules
 
-### Line breaks and prose
+### Inline code, line breaks, and prose
 
+- **Inline code:** wrap file paths, CLI flags, commands, environment variables, and code identifiers in backticks across `.md` files, commit messages, PR descriptions, and terminal replies.
 - **Repository `.md` files:** write one sentence per line and never wrap mid-sentence.
   Enforce and fix with `scripts/sentence_per_line.clj` (`nix run github:nhooey/document-skills#markdown-sentence-per-line -- [--fix] FILE...`).
 - **GitHub comments, issues, and PR bodies:** join each paragraph onto a single line, because GitHub turns every newline into a visible line break.
-- **Commit messages:** wrap the body at 72 columns for `git log`.
+- **Commit messages:** write unwrapped paragraphs or one sentence per line with no mid-sentence hard line wrapping, so commit bodies mirror cleanly into GitHub PR descriptions.
 
 ### Tables, folding, and Mermaid
 
@@ -59,7 +60,7 @@ When one of these applies and it's in your skill listing, load it without asking
 If it isn't in your listing, tell the user which skill is missing and ask whether to install it from the same collection this skill came from; don't apply it from memory.
 
 - `writing-hygiene`: content shape, heading outlines, grouping, and what to fold or order where nothing folds.
-- `git-hygiene-and-workflows`: commit message bodies wrapped at 72 columns.
+- `git-hygiene-and-workflows`: commit message structure, unwrapped bodies, and git workflow rules.
 - `github-pull-requests`: joining paragraph lines when mirroring a commit body into a pull request.
 - `coding-agent-kanban-turn-responses`: coding agent turn responses applying these terminal rules.
 - `coding-agent-workflows`: where this skill's preferences files live and who writes them.
