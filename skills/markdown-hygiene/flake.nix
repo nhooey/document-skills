@@ -16,8 +16,10 @@
       source = import ../../source.nix;
       skillName = "markdown-hygiene";
       src = ./.;
+      extraFiles = [ ".rumdl.toml" ];
       extraDirs = [
         "harness"
+        "hooks"
         "model-tiers"
       ];
     };

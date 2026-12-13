@@ -62,9 +62,13 @@
         # commands.md, ...); by default only SKILL.md, references/ and
         # scripts/ are installed. Lower-case names only, so a skill's
         # README.md stays in the repo for people instead of being installed.
-        extraFiles = [ "[a-z]*.md" ];
+        extraFiles = [
+          "[a-z]*.md"
+          ".rumdl.toml"
+        ];
         extraDirs = [
           "harness"
+          "hooks"
           "model-tiers"
         ];
         # Name the aggregate by owner+topic (agent-skills-nhooey-document-all)
@@ -129,6 +133,7 @@
             runtimeInputs = [
               testPython
               pkgs.findutils
+              pkgs.rumdl
             ];
             text = builtins.readFile ./tools/doc-skills.sh;
           };
@@ -182,8 +187,10 @@
                     ./tests
                   ]
                   ++ lib.concatMap (name: [
+                    (lib.fileset.maybeMissing (./skills + "/${name}/.rumdl.toml"))
                     (lib.fileset.maybeMissing (./skills + "/${name}/SKILL.md"))
                     (lib.fileset.maybeMissing (./skills + "/${name}/harness"))
+                    (lib.fileset.maybeMissing (./skills + "/${name}/hooks"))
                     (lib.fileset.maybeMissing (./skills + "/${name}/scripts"))
                   ]) skillDirs
                 );
@@ -191,7 +198,10 @@
             in
             pkgs.runCommand "pytest" {
               inherit src;
-              nativeBuildInputs = [ testPython ];
+              nativeBuildInputs = [
+                testPython
+                pkgs.rumdl
+              ];
             } (builtins.readFile ./tools/pytest-check.sh);
 
           # bb-test: `bb test`, the `test` task in bb.edn, on bb.edn and the
@@ -223,6 +233,7 @@
           devshells.default.packages = [
             testPython
             pkgs.cmark-gfm
+            pkgs.rumdl
           ];
 
           devshells.default.env = [
@@ -264,6 +275,9 @@
             projectRootFile = "flake.nix";
             programs.nixfmt.enable = true;
             programs.prettier.enable = true;
+            settings.global.excludes = [
+              "tests/fixtures/**"
+            ];
             settings.formatter.prettier.includes = [
               "*.md"
               "*.yaml"
@@ -271,6 +285,16 @@
             ];
             settings.formatter.markdown-sentence-per-line = {
               command = lib.getExe sentencePerLine;
+              includes = [ "*.md" ];
+            };
+            settings.formatter.rumdl = {
+              command = lib.getExe pkgs.rumdl;
+              options = [
+                "check"
+                "--no-cache"
+                "--config"
+                "${./skills/markdown-hygiene/.rumdl.toml}"
+              ];
               includes = [ "*.md" ];
             };
           };

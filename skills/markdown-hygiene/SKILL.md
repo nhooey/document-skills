@@ -26,13 +26,13 @@ This skill covers the Markdown mechanics that make those structures render clean
 
 - **Inline code:** wrap file paths, CLI flags, commands, environment variables, and code identifiers in backticks across `.md` files, commit messages, PR descriptions, and terminal replies.
 - **Repository `.md` files:** write one sentence per line and never wrap mid-sentence.
-  Enforce and fix with `scripts/sentence_per_line.clj` (`nix run github:nhooey/document-skills#markdown-sentence-per-line -- [--fix] FILE...`).
+  Enforce sentence breaks with `scripts/sentence_per_line.clj` (`nix run github:nhooey/document-skills#markdown-sentence-per-line -- [--fix] FILE...`), and structural heading, list, and table syntax with `.rumdl.toml` (`rumdl check --config .rumdl.toml`) plus the `PostToolUse` reminder hook in [`hooks/hooks.json`](hooks/hooks.json).
 - **GitHub comments, issues, and PR bodies:** join each paragraph onto a single line, because GitHub turns every newline into a visible line break.
 - **Commit messages:** write unwrapped paragraphs or one sentence per line with no mid-sentence hard line wrapping, so commit bodies mirror cleanly into GitHub PR descriptions.
 
 ### Tables, folding, and Mermaid
 
-- **Table cells:** escape literal `|` as `\|` even inside code spans; use `—` or `N/A` instead of blank cells; use `✅`/`❌` only in all-binary columns with `<br/>` for qualifiers; link each row's first column.
+- **Table cells:** pipe style, column counts, and surrounding blank lines are enforced by `.rumdl.toml`; escape literal `|` as `\|` even inside code spans, use `—` or `N/A` instead of blank cells, use `✅`/`❌` only in all-binary columns with `<br/>` for qualifiers, and link each row's first column.
 - **Collapsed `<details>`:** leave a blank line after `</summary>` and after `</details>`, use HTML tags (`<b>`, `<code>`) inside `<summary>`, and omit `<details>` in terminals and commit messages.
 - **Safe Mermaid subset:** use only `flowchart TD`/`LR`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`, `erDiagram`, and `xychart-beta`; quote labels with punctuation; avoid HTML tags inside labels; never emit raw Mermaid in terminals.
 

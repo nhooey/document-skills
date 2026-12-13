@@ -1,0 +1,28 @@
+# Shared rumdl configuration for markdown-hygiene.
+#
+# Enables structural Markdown syntax rules that Prettier does not enforce,
+# while keeping MD013 (line length) disabled for one-sentence-per-line prose
+# and avoiding rules that conflict with Prettier formatting.
+
+[global]
+flavor = "gfm"
+enable = [
+  "MD001", # heading levels increment by one
+  "MD004", # unordered list marker style
+  "MD025", # single top-level H1
+  "MD026", # no trailing punctuation in headings
+  "MD036", # no emphasis used as a heading
+  "MD047", # files end with a single trailing newline
+  "MD055", # table pipe style
+  "MD056", # table column count consistency
+  "MD058", # blank lines around tables
+]
+disable = [
+  "MD013", # line length conflicts with one sentence per line
+]
+
+[MD004]
+style = "dash"
+
+[MD055]
+style = "leading_and_trailing"
