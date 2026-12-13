@@ -36,14 +36,37 @@ treefmt.settings.formatter.markdown-sentence-per-line = {
 
 When converting a hard-wrapped file, touch only prose paragraphs, verify with `git diff --word-diff` that no words changed, run the check, and commit the conversion on its own so it can go in `.git-blame-ignore-revs`.
 
+## Structural syntax lint
+
+`.rumdl.toml` enforces structural Markdown rules that Prettier does not check: incrementing heading levels (`MD001`), dash unordered lists (`MD004`), a single H1 (`MD025`), no trailing heading punctuation (`MD026`), no bold lines as headings (`MD036`), trailing newlines (`MD047`), leading-and-trailing table pipes (`MD055`), consistent table column counts (`MD056`), and blank lines around tables (`MD058`).
+Line length (`MD013`) stays disabled so one-sentence-per-line prose is never flagged.
+
+Wire `rumdl` into `treefmt-nix` alongside `markdown-sentence-per-line`:
+
+```nix
+treefmt.settings.formatter.rumdl = {
+  command = lib.getExe pkgs.rumdl;
+  options = [
+    "check"
+    "--no-cache"
+    "--config"
+    "${./skills/markdown-hygiene/.rumdl.toml}"
+  ];
+  includes = [ "*.md" ];
+};
+```
+
+For edit-time feedback in Claude Code (`Write`/`Edit`) and Antigravity (`write_file`/`edit_file`), wire [`hooks/hooks.json`](../hooks/hooks.json), which runs `scripts/rumdl_post_tool_use.py` via `python3 -I -S` on `*.md` files in non-blocking remind mode.
+
 ## Table cell conventions
+
+Table pipe style (`MD055`), column counts (`MD056`), and surrounding blank lines (`MD058`) are enforced by `.rumdl.toml`.
 
 - **Escape literal pipes:** write `\|` inside a table cell even inside a code span, because GFM splits rows on `|` before parsing inline code.
 - **No blank cells:** write `—` or `N/A` so "no", "unknown", and "same as above" stay distinct.
 - **Binary cells use `✅` and `❌`:** use them only when every cell in the column is genuinely yes or no; keep categorical and numeric values as plain text and right-align numbers with `---:`.
 - **Qualifiers on a second line:** use `<br/>` under the main value (`✅<br/>Pro plan only`) rather than an inline dash (`✅ — Pro plan only`), so the leading symbol stays aligned.
 - **Link the first column:** make each row's first cell a link to the item's canonical page, docs, or repository, not plain or bold text.
-- **Blank lines around tables:** leave a blank line above and below a table so adjacent lines do not merge into it.
 
 ## Collapsed sections
 
