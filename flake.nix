@@ -17,20 +17,20 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # `agent-skills-nix` is the builder library, not a skill — it turns skill
-    # directories into installable flakes and aggregates them, and exports the
-    # `flakeModules.devshellSkills` flake-parts module that wires the dev shell
-    # below (motd + install-skills startup + the ci/dev/maintenance command
-    # trio + the reap-skills/update-skills-devshell pair). That module bundles
-    # numtide/devshell, so this flake needs no `devshell` input of its own. It
-    # carries zero skill inputs, so keeping it here does not drag the skill mesh
-    # into the root lock; the dev-shell skill sources live only in the
-    # `skills-devshell/` sub-flake's lock and are invoked at RUNTIME.
+    # directories into installable flakes and aggregates them via
+    # `mkAllSkillsFlake`. It carries zero skill inputs, so keeping it here
+    # does not drag the skill mesh into the root lock; project dev-shell
+    # skills are declared in `.agents/skills.yaml`.
     agent-skills-nix = {
       url = "github:nhooey/agent-skills-nix";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         treefmt-nix.follows = "treefmt-nix";
       };
+    };
+    devshell = {
+      url = "github:numtide/devshell";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     # Unicode CLDR sentence-break suppressions (`common/segments/en.xml`),
     # compiled at build time alongside nixpkgs' `unicode-character-database`
@@ -50,9 +50,8 @@
     }@inputs:
     let
       # The skills this repo outputs: every skill under ./skills built into
-      # per-skill packages plus the base install/preview apps. The dev-shell
-      # skill set is NOT an output here — it lives in the `skills-devshell/`
-      # sub-flake and is invoked at runtime by the dev shell below.
+      # per-skill packages plus the base install/preview apps. Project
+      # dev-shell skills are declared in `.agents/skills.yaml`.
       base = agent-skills-nix.lib.mkAllSkillsFlake {
         inherit nixpkgs;
         source = import ./source.nix;
@@ -85,26 +84,9 @@
     flake-parts.lib.mkFlake { inherit inputs; } {
       systems = import inputs.systems;
       imports = [
-        # Bundles numtide/devshell + the whole dev-shell skills convention
-        # (motd, install-skills startup, the ci/dev/maintenance command trio,
-        # and the reap-skills/update-skills-devshell pair). Configured via the
-        # `agent-skills-nix.devshellSkills` options block below. The dev-shell
-        # skill set is defined in the runtime `skills-devshell/` sub-flake and
-        # invoked at RUNTIME, never as a root input, so this repo keeps zero
-        # skill inputs in its own lock.
-        inputs.agent-skills-nix.flakeModules.devshellSkills
+        inputs.devshell.flakeModule
         inputs.treefmt-nix.flakeModule
       ];
-
-      # Keep document-skills' custom banner; the module's generated motd is
-      # overridden by passing `motd` here.
-      agent-skills-nix.devshellSkills = {
-        name = "document-skills";
-        motd = ''
-          {bold}{14}🚀 Entering document-skills dev shell{reset}
-          Run {bold}menu{reset} to list available commands.
-        '';
-      };
       perSystem =
         {
           system,
@@ -226,45 +208,76 @@
             SENTENCE_PER_LINE = lib.getExe sentencePerLine;
           } (builtins.readFile ./tools/bb-test-check.sh);
 
-          # The test Python, for pytest's own options (`python3 -m pytest -k
-          # NAME tests`) beyond what `doc-skills test` takes, and cmark-gfm,
-          # which the sentence-per-line script parses with when `bb test` or
-          # `bb` runs it from the working tree.
-          devshells.default.packages = [
-            testPython
-            pkgs.cmark-gfm
-            pkgs.rumdl
-          ];
+          devshells.default = {
+            devshell = {
+              name = "document-skills";
+              motd = ''
+                {bold}{14}🚀 Entering document-skills dev shell{reset}
+                Run {bold}menu{reset} to list available commands.
+              '';
+            };
 
-          devshells.default.env = [
-            {
-              name = "SENTENCE_BREAK_DATA";
-              value = sentenceBreakData;
-            }
-          ];
+            # The test Python, for pytest's own options (`python3 -m pytest -k
+            # NAME tests`) beyond what `doc-skills test` takes, and cmark-gfm,
+            # which the sentence-per-line script parses with when `bb test` or
+            # `bb` runs it from the working tree.
+            packages = [
+              testPython
+              pkgs.cmark-gfm
+              pkgs.rumdl
+            ];
 
-          # The repository's own commands, beside the module's check / fmt /
-          # update-flake and skills commands in the dev shell's menu.
-          devshells.default.commands = [
-            {
-              category = "dev";
-              name = "doc-skills";
-              package = docSkills;
-              help = "Run the Python tests: doc-skills test [SKILL...]";
-            }
-            {
-              category = "dev";
-              name = "bb";
-              package = pkgs.babashka-unwrapped;
-              help = "Run the Babashka tests: bb test";
-            }
-            {
-              category = "dev";
-              name = "markdown-sentence-per-line";
-              package = sentencePerLine;
-              help = "Flag Markdown lines that end mid-sentence (markdown-sentence-per-line --help)";
-            }
-          ];
+            env = [
+              {
+                name = "SENTENCE_BREAK_DATA";
+                value = sentenceBreakData;
+              }
+            ];
+
+            commands = [
+              # ci
+              {
+                category = "ci";
+                name = "check";
+                command = "nix flake check";
+                help = "Run all flake checks (treefmt, pytest, bb-test)";
+              }
+
+              # dev
+              {
+                category = "dev";
+                name = "bb";
+                package = pkgs.babashka-unwrapped;
+                help = "Run the Babashka tests: bb test";
+              }
+              {
+                category = "dev";
+                name = "doc-skills";
+                package = docSkills;
+                help = "Run the Python tests: doc-skills test [SKILL...]";
+              }
+              {
+                category = "dev";
+                name = "fmt";
+                command = "nix fmt";
+                help = "Format Nix, Markdown, and YAML files";
+              }
+              {
+                category = "dev";
+                name = "markdown-sentence-per-line";
+                package = sentencePerLine;
+                help = "Flag Markdown lines that end mid-sentence (markdown-sentence-per-line --help)";
+              }
+
+              # maintenance
+              {
+                category = "maintenance";
+                name = "update-flake";
+                command = "nix flake update";
+                help = "Update flake.lock inputs";
+              }
+            ];
+          };
 
           # `nix fmt` runs nixfmt over `.nix` and prettier over `.md` / `.yaml`
           # / `.yml`; the module also surfaces a `checks.${system}.treefmt` so
