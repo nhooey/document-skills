@@ -5,8 +5,8 @@ Each skill is a directory under `skills/` with a `SKILL.md` and its own `flake.n
 
 ## Build and test
 
-- `nix develop` enters the dev shell and installs the skills its agents use into `.agents/skills/`: agent-skills-nixpkgs' `skill-collections` combination, taken by the `skills-devshell/` sub-flake, with no additions.
-  The combination's `markdown-hygiene` skill comes from this repository's default branch on GitHub, not from the checkout's `skills/`.
+- Project AI skills are declared in `.agents/skills.yaml` (the `skill-collections` family from `github:nhooey/agent-skills-nixpkgs`, with no additions) and reconciled into `.agents/skills/` via `nix run github:nhooey/agent-skills-nix#reconcile`.
+  The family's `markdown-hygiene` skill comes from this repository's default branch on GitHub, not from the checkout's `skills/`.
 - `menu` lists the dev shell's commands, each with a line of help.
 - `fmt` (`nix fmt`) formats `*.nix` with nixfmt and `*.md`, `*.yaml` and `*.yml` with prettier.
 - `check` (`nix flake check`) evaluates every output, runs the formatting check and runs the tests; it must pass before a change merges.
