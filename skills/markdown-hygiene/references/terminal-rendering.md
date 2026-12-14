@@ -14,6 +14,14 @@ These rules apply on top of [`syntax.md`](syntax.md).
 - **Keep cell link labels short:** a link label that wraps across lines in a cell can stop being clickable.
 - **Pad source columns** to their widest cell so the table also reads cleanly when viewed raw.
 
+### Row separation in terminal renderers
+
+- **Antigravity CLI (`agy`) terminal replies:** `agy` renders GFM table body rows directly adjacent with no horizontal divider between them, making adjacent (especially multi-line wrapped) rows hard to separate visually.
+  Insert a blank spacer row (`| | | |` matching the table's column count) between body rows so each row has clean visual separation without breaking column auto-sizing, bold text, or clickable links; see [`harness/antigravity.md`](../harness/antigravity.md).
+- **Scope limit:** blank spacer rows apply only to `agy` terminal replies.
+  Do not add them to tracked `.md` files or GitHub PRs, issues, or comments (which render HTML table borders and row striping), and still use `—` or `N/A` rather than blank cells for missing values in real data rows.
+- **Claude Code terminal replies:** do **not** insert blank spacer rows in Claude Code, because its native renderer already draws Unicode box-drawing horizontal dividers (`├───┼───┤`) between every body row; see [`harness/claude-code.md`](../harness/claude-code.md).
+
 ### Box-drawn tables
 
 Draw box borders yourself only where nothing renders Markdown: CLI output, commit or tag messages, or a README read with `cat` or `less`.
@@ -68,6 +76,7 @@ Separate multi-line items with a line containing the item's text-column indent f
 - **Place directly under the item's last line** with no blank line above or below it, or renderers draw a double gap.
 - **Use only after multi-line items:** consecutive one-line items and the first item after a lead-in take no separator.
 - **Verify invisibles by search:** `grep -n $'\u2800'` confirms placement when the character is invisible in an editor.
+- **List-to-heading spacing (`agy` only):** in Antigravity CLI (`agy`) terminal replies, put a single `⠀` (U+2800) line or `---` before a heading that immediately follows a list; do not add it in Claude Code, which preserves vertical spacing natively (see [`harness/antigravity.md`](../harness/antigravity.md) and [`harness/claude-code.md`](../harness/claude-code.md)).
 
 ## Header lines and hard line breaks
 
