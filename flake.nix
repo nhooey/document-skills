@@ -8,10 +8,6 @@
       url = "github:hercules-ci/flake-parts";
       inputs.nixpkgs-lib.follows = "nixpkgs";
     };
-    # Declared explicitly even though `agent-skills-nix` already pulls in
-    # `treefmt-nix` transitively: this flake owns its formatter toolchain
-    # rather than borrowing a dependency's. The consumer below `follows` this
-    # input so the whole tree resolves to one version.
     treefmt-nix = {
       url = "github:numtide/treefmt-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -23,10 +19,7 @@
     # skills are declared in `.agents/skills.yaml`.
     agent-skills-nix = {
       url = "github:nhooey/agent-skills-nix";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-        treefmt-nix.follows = "treefmt-nix";
-      };
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     devshell = {
       url = "github:numtide/devshell";
@@ -50,8 +43,8 @@
     }@inputs:
     let
       # The skills this repo outputs: every skill under ./skills built into
-      # per-skill packages plus the base install/preview apps. Project
-      # dev-shell skills are declared in `.agents/skills.yaml`.
+      # per-skill packages. Project dev-shell skills are declared in
+      # `.agents/skills.yaml`.
       base = agent-skills-nix.lib.mkAllSkillsFlake {
         inherit nixpkgs;
         source = import ./source.nix;
@@ -147,8 +140,6 @@
           packages = base.packages.${system} // {
             markdown-sentence-per-line = sentencePerLine;
           };
-
-          apps = base.apps.${system};
 
           # One check per language, each running that language's tool on its
           # tests under tests/, as the dev shell's command for it does.

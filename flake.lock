@@ -7,17 +7,14 @@
         "nixpkgs": [
           "nixpkgs"
         ],
-        "systems": "systems",
-        "treefmt-nix": [
-          "treefmt-nix"
-        ]
+        "systems": "systems"
       },
       "locked": {
-        "lastModified": 1796312898,
-        "narHash": "sha256-Q3CjxoUPMiZM5LCYj3jXVMANKtP6DlBTZ5w2MgNSfRA=",
+        "lastModified": 1797251870,
+        "narHash": "sha256-TZS79Yh3NyifXQjz6uX/0nBQTgpYj0WfN4y/cCur9nU=",
         "owner": "nhooey",
         "repo": "agent-skills-nix",
-        "rev": "7e4bceef5c0190a06ed2f1a9f9ba1a205779c67d",
+        "rev": "458acb1606365ee95f464651d65fbd50f3a6850e",
         "type": "github"
       },
       "original": {
