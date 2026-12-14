@@ -5,15 +5,15 @@
 set -o errexit -o nounset -o pipefail
 usage="usage: doc-skills test [SKILL...]  (pytest tests, or pytest tests/SKILL...)"
 case "${1:-}" in
-  test) shift ;;
-  -h | --help)
-    echo "$usage"
-    exit 0
-    ;;
-  *)
-    echo "$usage" >&2
-    exit 2
-    ;;
+test) shift ;;
+-h | --help)
+  echo "$usage"
+  exit 0
+  ;;
+*)
+  echo "$usage" >&2
+  exit 2
+  ;;
 esac
 cd "${PRJ_ROOT:-.}"
 # Whether folder $1 holds a file named like any of the patterns after it.
