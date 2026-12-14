@@ -1,6 +1,6 @@
 ---
 name: markdown-hygiene
-description: Load before writing or editing repo Markdown, PR descriptions, GitHub issues, commit messages, terminal replies, or inline code backticks.
+description: Load before formatting Markdown tables, Mermaid, collapsible blocks, or terminal output; not for prose structure or git workflow.
 tags: [markdown, terminal, writing]
 ---
 
