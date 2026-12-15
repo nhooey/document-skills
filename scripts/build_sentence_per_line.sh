@@ -8,8 +8,8 @@
 # shellcheck disable=SC2154 # $out and the attributes are set by Nix.
 
 install -Dm644 "$sentencePerLineScript" \
-  "$out/share/markdown-sentence-per-line/sentence_per_line.clj"
+	"$out/share/markdown-sentence-per-line/sentence_per_line.clj"
 makeWrapper "$babashka" "$out/bin/markdown-sentence-per-line" \
-  --add-flags "$out/share/markdown-sentence-per-line/sentence_per_line.clj" \
-  --set-default SENTENCE_BREAK_DATA "$sentenceBreakData" \
-  --prefix PATH : "$parserPath"
+	--add-flags "$out/share/markdown-sentence-per-line/sentence_per_line.clj" \
+	--set-default SENTENCE_BREAK_DATA "$sentenceBreakData" \
+	--prefix PATH : "$parserPath"
