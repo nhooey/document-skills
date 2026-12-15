@@ -1,7 +1,7 @@
 # document-skills
 
 Agent skills for the mechanics of document formats (Markdown now, as `markdown-hygiene`), packaged as a Nix flake with [agent-skills-nix](https://github.com/nhooey/agent-skills-nix).
-Each skill is a directory under `skills/` with a `SKILL.md` and its own `flake.nix`.
+Each skill is a directory under `skills/` with a `SKILL.md`.
 
 ## Build and test
 

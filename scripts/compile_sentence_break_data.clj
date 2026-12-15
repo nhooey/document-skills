@@ -3,7 +3,7 @@
 ;; deterministic EDN data file for sentence-per-line.
 ;;
 ;; Usage:
-;;   bb tools/compile_sentence_break_data.clj <SentenceBreakProperty.txt> <en.xml> <out.edn>
+;;   bb scripts/compile_sentence_break_data.clj <SentenceBreakProperty.txt> <en.xml> <out.edn>
 
 (ns compile-sentence-break-data
   (:require [clojure.data.xml :as xml]
