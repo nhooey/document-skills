@@ -12,6 +12,8 @@ These rules apply on top of [`syntax.md`](syntax.md).
   End the list with a blank line, name the item on its own line, add a blank line, then the table, then a blank line.
 - **Not inside a code block:** a Markdown table inside a fenced block prints as raw `|` and `---`.
 - **Keep cell link labels short:** a link label that wraps across lines in a cell can stop being clickable.
+- **No `<br/>` tags in terminal table cells:** terminal renderers either print `<br/>` verbatim or strip it without inserting a newline or space (as `agy` does, gluing adjacent text together).
+  Split items across rows, separate compact items with punctuation, or use a nested list instead, reserving `<br/>` for GitHub-rendered Markdown and tracked `.md` files.
 - **Pad source columns** to their widest cell so the table also reads cleanly when viewed raw.
 
 ### Row separation in terminal renderers

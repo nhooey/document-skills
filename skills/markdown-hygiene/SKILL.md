@@ -33,7 +33,7 @@ This skill covers the Markdown mechanics that make those structures render clean
 
 ### Tables, folding, and Mermaid
 
-- **Table cells:** pipe style, column counts, and surrounding blank lines are enforced by `.rumdl.toml`; escape literal `|` as `\|` even inside code spans, use `—` or `N/A` instead of blank cells, use `✅`/`❌` only in all-binary columns with `<br/>` for qualifiers, and link each row's first column.
+- **Table cells:** pipe style, column counts, and surrounding blank lines are enforced by `.rumdl.toml`; escape literal `|` as `\|` even inside code spans, use `—` or `N/A` instead of blank cells, use `✅`/`❌` only in all-binary columns with `<br/>` for qualifiers in GitHub/HTML Markdown (omit `<br/>` in terminal tables), and link each row's first column.
 - **Collapsed `<details>`:** leave a blank line after `</summary>` and after `</details>`, use HTML tags (`<b>`, `<code>`) inside `<summary>`, and omit `<details>` in terminals and commit messages.
 - **Safe Mermaid subset:** use only `flowchart TD`/`LR`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`, `erDiagram`, and `xychart-beta`; quote labels with punctuation; avoid HTML tags inside labels; never emit raw Mermaid in terminals.
 
@@ -41,7 +41,7 @@ This skill covers the Markdown mechanics that make those structures render clean
 
 - **Tables:** use plain Markdown tables in terminal renderers, placed outside list items and code blocks, fitted to the terminal width budget (latest width note, else preferences `- Table width: N`, else `100`).
   Use `scripts/box_table.py` only where nothing renders Markdown, and probe new wide glyphs with `python3 -I scripts/box_table.py --probe '🔗'`.
-- **Harness-specific spacers:** in Antigravity CLI (`agy`) terminal replies, insert blank table spacer rows (`| | | |` matching the column count) between body rows and a `⠀` (U+2800) or `---` spacer before headings that immediately follow a list; see [`harness/antigravity.md`](harness/antigravity.md).
+- **Harness-specific terminal tables and spacers:** in Antigravity CLI (`agy`) terminal replies, insert blank table spacer rows (`| | | |` matching the column count) between body rows, omit `<br/>` tags inside table cells (which `agy` strips without adding whitespace), and add a `⠀` (U+2800) or `---` spacer before headings that immediately follow a list; see [`harness/antigravity.md`](harness/antigravity.md).
   Do not add these spacers in Claude Code (its renderer draws row dividers and heading gaps natively; see [`harness/claude-code.md`](harness/claude-code.md)), tracked `.md` files, GitHub PRs/issues/comments, or as substitutes for missing data cells (which still use `—` or `N/A`).
 - **Multi-line list gaps:** separate multi-line list items with an indented U+2800 (`⠀`) line directly under the item's last line, with no blank line around it.
 - **Hard breaks and links:** use two trailing spaces (not `\`) to stack lines cleanly when viewed raw; wrap every URL as a Markdown link with a descriptive label and keep clickable links out of code blocks.
