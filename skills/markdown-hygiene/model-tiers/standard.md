@@ -18,18 +18,6 @@ Binary column with `<br/>` qualifiers and linked first column:
 | [Moonlander](https://www.zsa.io/moonlander/) | ❌<br/>USB-C only        | ✅                     |
 ```
 
-## Table row spacers in `agy` terminal replies
-
-Insert a blank spacer row matching the column count between body rows in Antigravity CLI (`agy`) terminal replies only (not in Claude Code, tracked `.md` files, or GitHub comments):
-
-```markdown
-| Task   | Status | Notes                 |
-| ------ | ------ | --------------------- |
-| Format | Done   | Clean after `nix fmt` |
-|        |        |                       |
-| Check  | Done   | All checks passed     |
-```
-
 ## Collapsed section
 
 Blank lines after `</summary>` and `</details>` resume Markdown parsing:

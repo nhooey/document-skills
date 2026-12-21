@@ -12,17 +12,15 @@ These rules apply on top of [`syntax.md`](syntax.md).
   End the list with a blank line, name the item on its own line, add a blank line, then the table, then a blank line.
 - **Not inside a code block:** a Markdown table inside a fenced block prints as raw `|` and `---`.
 - **Keep cell link labels short:** a link label that wraps across lines in a cell can stop being clickable.
-- **No `<br/>` tags in terminal table cells:** terminal renderers either print `<br/>` verbatim or strip it without inserting a newline or space (as `agy` does, gluing adjacent text together).
+- **No `<br/>` tags in terminal table cells:** terminal renderers either print `<br/>` verbatim or strip it without inserting a newline or space, gluing adjacent text together.
   Split items across rows, separate compact items with punctuation, or use a nested list instead, reserving `<br/>` for GitHub-rendered Markdown and tracked `.md` files.
 - **Pad source columns** to their widest cell so the table also reads cleanly when viewed raw.
 
-### Row separation in terminal renderers
+### Harness-specific terminal quirks
 
-- **Antigravity CLI (`agy`) terminal replies:** `agy` renders GFM table body rows directly adjacent with no horizontal divider between them, making adjacent (especially multi-line wrapped) rows hard to separate visually.
-  Insert a blank spacer row (`| | | |` matching the table's column count) between body rows so each row has clean visual separation without breaking column auto-sizing, bold text, or clickable links; see [`harness/antigravity.md`](../harness/antigravity.md).
-- **Scope limit:** blank spacer rows apply only to `agy` terminal replies.
-  Do not add them to tracked `.md` files or GitHub PRs, issues, or comments (which render HTML table borders and row striping), and still use `—` or `N/A` rather than blank cells for missing values in real data rows.
-- **Claude Code terminal replies:** do **not** insert blank spacer rows in Claude Code, because its native renderer already draws Unicode box-drawing horizontal dividers (`├───┼───┤`) between every body row; see [`harness/claude-code.md`](../harness/claude-code.md).
+Terminal Markdown renderers differ in how they draw table row dividers, heading gaps, and multi-line spacing.
+Load only your active harness's companion file in `harness/` ([`harness/antigravity.md`](../harness/antigravity.md) or [`harness/claude-code.md`](../harness/claude-code.md)) for renderer-specific workarounds.
+Never add harness-specific terminal workarounds to tracked `.md` files or GitHub PRs, issues, or comments, and keep `—` or `N/A` rather than blank cells for missing values in real data rows.
 
 ### Box-drawn tables
 
@@ -78,7 +76,6 @@ Separate multi-line items with a line containing the item's text-column indent f
 - **Place directly under the item's last line** with no blank line above or below it, or renderers draw a double gap.
 - **Use only after multi-line items:** consecutive one-line items and the first item after a lead-in take no separator.
 - **Verify invisibles by search:** `grep -n $'\u2800'` confirms placement when the character is invisible in an editor.
-- **List-to-heading spacing (`agy` only):** in Antigravity CLI (`agy`) terminal replies, put a single `⠀` (U+2800) line or `---` before a heading that immediately follows a list; do not add it in Claude Code, which preserves vertical spacing natively (see [`harness/antigravity.md`](../harness/antigravity.md) and [`harness/claude-code.md`](../harness/claude-code.md)).
 
 ## Header lines and hard line breaks
 
