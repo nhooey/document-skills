@@ -17,7 +17,7 @@ This skill covers the Markdown mechanics that make those structures render clean
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | [`references/syntax.md`](references/syntax.md)                         | Writing `.md` files, GitHub issues/PRs/comments, tables, `<details>`, Mermaid, or alert callouts.                      |
 | [`references/terminal-rendering.md`](references/terminal-rendering.md) | Writing terminal replies, CLI output, commit messages, or raw-viewed Markdown.                                         |
-| [`harness/antigravity.md`](harness/antigravity.md)                     | Running in Antigravity CLI (`agy` table blank spacer rows and list-to-heading vertical spacers).                       |
+| [`harness/antigravity.md`](harness/antigravity.md)                     | Running in Antigravity CLI (`agy` terminal rendering workarounds; load only in `agy`).                                 |
 | [`harness/claude-code.md`](harness/claude-code.md)                     | Running in Claude Code (`!cat` preferences loading, `!` command prefix, terminal width, native table/heading spacing). |
 | [`model-tiers/standard.md`](model-tiers/standard.md)                   | Worked examples for tables, `<details>`, U+2800 list gaps, hard breaks, escaping, and callouts.                        |
 
@@ -41,8 +41,7 @@ This skill covers the Markdown mechanics that make those structures render clean
 
 - **Tables:** use plain Markdown tables in terminal renderers, placed outside list items and code blocks, fitted to the terminal width budget (latest width note, else preferences `- Table width: N`, else `100`).
   Use `scripts/box_table.py` only where nothing renders Markdown, and probe new wide glyphs with `python3 -I scripts/box_table.py --probe '🔗'`.
-- **Harness-specific terminal tables and spacers:** in Antigravity CLI (`agy`) terminal replies, insert blank table spacer rows (`| | | |` matching the column count) between body rows, omit `<br/>` tags inside table cells (which `agy` strips without adding whitespace), and add a `⠀` (U+2800) or `---` spacer before headings that immediately follow a list; see [`harness/antigravity.md`](harness/antigravity.md).
-  Do not add these spacers in Claude Code (its renderer draws row dividers and heading gaps natively; see [`harness/claude-code.md`](harness/claude-code.md)), tracked `.md` files, GitHub PRs/issues/comments, or as substitutes for missing data cells (which still use `—` or `N/A`).
+- **Harness-specific terminal workarounds:** load only the companion file for your active harness under `harness/` ([`harness/antigravity.md`](harness/antigravity.md) or [`harness/claude-code.md`](harness/claude-code.md)); never apply one harness's workarounds in another harness, tracked `.md` files, or GitHub text.
 - **Multi-line list gaps:** separate multi-line list items with an indented U+2800 (`⠀`) line directly under the item's last line, with no blank line around it.
 - **Hard breaks and links:** use two trailing spaces (not `\`) to stack lines cleanly when viewed raw; wrap every URL as a Markdown link with a descriptive label and keep clickable links out of code blocks.
 - **Command markers:** prefix agent-prompt commands with `✴️ ❯` and reader-terminal commands with `💻 ❯`, each on its own line in inline code.
