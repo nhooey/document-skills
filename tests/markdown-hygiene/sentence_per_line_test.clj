@@ -64,6 +64,14 @@
   (is (spl/hard-break? "Label\\"))
   (is (not (spl/hard-break? "Label "))))
 
+(deftest gfm-alert-marker
+  (is (every? spl/gfm-alert-marker?
+              ["[!NOTE]" "[!TIP]" "[!IMPORTANT]" "[!WARNING]" "[!CAUTION]"
+               "[!note]" "[!Warning]" "[!NOTE] " "  [!TIP]\t"]))
+  (is (not-any? spl/gfm-alert-marker?
+                ["[!UNKNOWN]" "[NOTE]" "[!]" "[!" ""
+                 "[!NOTE] extra text" "[!NOTE] [other]" "`[!NOTE]`" "\\[!NOTE\\]"])))
+
 (deftest ends-sentence
   (is (every? spl/ends-sentence?
               ["Done." "Done!" "Done?" "Done…" "Done。" "Done！" "Done？" "Done．"
@@ -212,6 +220,38 @@
 
 (deftest block-quote-lines-are-checked
   (is (= [1] (flagged "> A quote that\n> wraps.\n"))))
+
+;; GitHub Flavored Markdown alerts
+
+(deftest gfm-alert-lines-are-ignored
+  (testing "all five GFM alert types pass with single- and multi-sentence bodies"
+    (doseq [kind ["NOTE" "TIP" "IMPORTANT" "WARNING" "CAUTION"]]
+      (is (= [] (flagged (str "> [!" kind "]\n> First sentence.\n> Second sentence.\n")))
+          kind)
+      (is (= [] (flagged (str "> [!" kind "]\n> Short note without period\n")))
+          kind)))
+  (testing "case-insensitive markers, tight prefixes, trailing spaces and list-indented alerts pass"
+    (is (= [] (flagged "> [!note]\n> Lowercase alert.\n")))
+    (is (= [] (flagged ">[!TIP]\n>No space after marker.\n")))
+    (is (= [] (flagged ">   [!IMPORTANT] \n> Extra spacing.\n")))
+    (is (= [] (flagged "- Intro.\n\n  > [!WARNING]\n  > Indented inside a list item.\n")))
+    (is (= [] (flagged "- > [!CAUTION]\n  > Directly on a list item.\n")))
+    (is (= [] (flagged "> > [!NOTE]\n> > Quoted alert.\n")))))
+
+(deftest gfm-alert-body-wrapping-and-non-alert-markers-are-still-flagged
+  (testing "wrapped body lines inside a GFM alert are still flagged while the marker line is not"
+    (is (= [2] (flagged "> [!WARNING]\n> A sentence that\n> wraps.\n")))
+    (is (= [2 3] (flagged "> [!IMPORTANT]\n> First sentence that\n> wraps. Second\n> sentence.\n")))
+    (is (= [4] (flagged "> [!NOTE]\n> First paragraph.\n>\n> Second paragraph that\n> wraps.\n"))))
+  (testing "alert-like markers outside the opening line of a block quote are still flagged"
+    (is (= [1] (flagged "[!NOTE]\nNot in a block quote.\n")))
+    (is (= [1] (flagged "> [!UNKNOWN]\n> Not a GFM alert type.\n")))
+    (is (= [1] (flagged "> [!NOTE] extra text\n> Trailing text disqualifies the marker.\n")))
+    (is (= [1] (flagged "> `[!NOTE]`\n> Inline code is not an alert.\n")))
+    (is (= [1] (flagged "> \\[!NOTE\\]\n> Escaped brackets are not an alert.\n")))
+    (is (= [1 2] (flagged "> First line\n> [!NOTE]\n> Third line.\n")))
+    (is (= [3] (flagged "> First paragraph.\n>\n> [!NOTE]\n> Second paragraph.\n")))
+    (is (= [2] (flagged ">\n> [!NOTE]\n> Preceded by a blank quote line.\n")))))
 
 ;; The command
 
@@ -423,6 +463,35 @@
       (is (= "> > Nested quote that wraps.\n\n> - Quoted list item that wraps.\n>   Next sentence.\n" text))
       (is (= [] (flagged text))))))
 
+(deftest fix-preserves-gfm-alerts
+  (testing "clean GFM alerts are untouched"
+    (let [input "> [!NOTE]\n> Useful information.\n> Second sentence.\n"
+          {:keys [text changed? uncertains]} (fixed input)]
+      (is (not changed?))
+      (is (= input text))
+      (is (= [] uncertains))))
+  (testing "wrapped alert body is rewritten while keeping the alert marker on its own line"
+    (let [input "> [!WARNING]\n> First sentence that\n> wraps. Second\n> sentence.\n"
+          {:keys [text changed? uncertains]} (fixed input)]
+      (is changed?)
+      (is (= "> [!WARNING]\n> First sentence that wraps.\n> Second sentence.\n" text))
+      (is (= [] uncertains))
+      (is (= [] (flagged text)))
+      (is (not (:changed? (fixed text))))))
+  (testing "list-indented and list-prefixed alerts keep their indentation and marker intact"
+    (let [input "- > [!CAUTION]\n  > First sentence that\n  > wraps. Second\n  > sentence.\n"
+          {:keys [text changed?]} (fixed input)]
+      (is changed?)
+      (is (= "- > [!CAUTION]\n  > First sentence that wraps.\n  > Second sentence.\n" text))
+      (is (= [] (flagged text)))))
+  (testing "uncertain breaks inside a rewritten alert report post-fix line numbers below the marker"
+    (let [input "> [!TIP]\n> Uses e.g. foo\n> and wraps.\n"
+          {:keys [text changed? uncertains]} (fixed input)]
+      (is changed?)
+      (is (= "> [!TIP]\n> Uses e.g. foo and wraps.\n" text))
+      (is (= [{:line 2 :token "e.g."}] uncertains))
+      (is (= [] (flagged text))))))
+
 (deftest fix-joins-wrapped-inline-code-and-links
   (let [input "Run `nix\nfmt` first. See [the\ndocs](https://example.com) next.\n"
         {:keys [text changed?]} (fixed input)]
@@ -476,3 +545,19 @@
   (is (= 2 (:exit (run "--fix"))))
   (is (= 2 (:exit (run "--unknown" (write "Fine.\n")))))
   (is (= 2 (:exit (run "--fix" (str (fs/path *directory* "absent.md")))))))
+
+(deftest cli-ignores-gfm-alerts-and-fixes-wrapped-alert-bodies
+  (let [clean (write "> [!NOTE]\n> First sentence.\n> Second sentence.\n" "clean-alert.md")
+        wrapped (write "> [!WARNING]\n> Wrapped\n> body. Second\n> sentence.\n" "wrapped-alert.md")
+        clean-check (run clean)
+        wrapped-check (run wrapped)
+        wrapped-fix (run "--fix" wrapped)
+        after-fix (run wrapped)]
+    (is (= [0 ""] [(:exit clean-check) (:out clean-check)]) (:err clean-check))
+    (is (= 1 (:exit wrapped-check)))
+    (is (= (str wrapped ":2: ends mid-sentence; break lines only between sentences\n"
+                wrapped ":3: ends mid-sentence; break lines only between sentences\n")
+           (:out wrapped-check)))
+    (is (= [0 "" ""] [(:exit wrapped-fix) (:out wrapped-fix) (:err wrapped-fix)]))
+    (is (= "> [!WARNING]\n> Wrapped body.\n> Second sentence.\n" (slurp wrapped)))
+    (is (= [0 ""] [(:exit after-fix) (:out after-fix)]))))
