@@ -9,13 +9,15 @@
 ;; sits inside a paragraph (in a list item or a block quote too), another line of the same
 ;; paragraph follows it, and it ends without terminal punctuation (UAX #29 STerm/ATerm or …,
 ;; before any closing emphasis, code, bracket or quote marks). Code blocks, tables, headings, HTML
-;; blocks, YAML front matter, the last line of each paragraph, a line followed by a list item, and
-;; a line ending in a hard break (2 trailing spaces or a backslash) are never flagged.
+;; blocks, YAML front matter, GitHub Flavored Markdown alert lines (`> [!NOTE]`, `> [!TIP]`,
+;; `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`) opening a block quote, the last line of each
+;; paragraph, a line followed by a list item, and a line ending in a hard break (2 trailing spaces
+;; or a backslash) are never flagged.
 ;;
 ;; With `--fix`, each flagged paragraph is joined across soft breaks and split after each
-;; confident sentence break, preserving list indentation, block-quote `>` prefixes and hard line
-;; breaks. Uncertain breaks (such as CLDR sentence-break suppressions, decimals, version numbers
-;; or lowercase continuations) are left unsplit and listed on stderr.
+;; confident sentence break, preserving list indentation, block-quote `>` prefixes, opening GitHub
+;; alert markers and hard line breaks. Uncertain breaks (such as CLDR sentence-break suppressions,
+;; decimals, version numbers or lowercase continuations) are left unsplit and listed on stderr.
 ;;
 ;; The parser decides which lines are paragraph lines; each one's own text decides how it ends,
 ;; since cmark-gfm's positions for inlines go wrong after a backslash hard break.
@@ -51,6 +53,9 @@ Uncertain breaks (abbreviations, decimals, version numbers) are left unsplit and
 stderr.")
 
 (def ^:private front-matter-fences #{"---" "..."})
+
+(def ^:private gfm-alert-types
+  #{"NOTE" "TIP" "IMPORTANT" "WARNING" "CAUTION"})
 
 (def ^:private markdown-closing-marks #{\* \_ \` \~})
 
@@ -180,6 +185,16 @@ stderr.")
   [line]
   (or (str/ends-with? line "  ") (str/ends-with? line "\\")))
 
+(defn gfm-alert-marker?
+  "Whether paragraph text `s` is a GitHub Flavored Markdown alert marker
+  (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, or `[!CAUTION]`, case-insensitively)."
+  [s]
+  (let [trimmed (str/trim s)]
+    (and (str/starts-with? trimmed "[!")
+         (str/ends-with? trimmed "]")
+         (contains? gfm-alert-types
+                    (str/upper-case (subs trimmed 2 (dec (count trimmed))))))))
+
 (defn ends-sentence?
   "Whether a source line's text ends with terminal punctuation, before any closing emphasis,
   code, bracket or quote marks."
@@ -189,8 +204,45 @@ stderr.")
          candidate (last (drop-last trailing line))]
      (boolean (terminal-punct? data candidate)))))
 
-(defn- paragraphs [node]
-  (filter #(= "paragraph" (node-name %)) (tree-seq xml/element? :content node)))
+(defn- paragraph-spans
+  "Paragraph source spans in `document`, in document order, each annotated with
+  `:block-quote-start?` when the paragraph opens a block quote on the quote's first line."
+  [document]
+  (let [walk (fn walk [node block-quote-start-line]
+               (when (xml/element? node)
+                 (case (node-name node)
+                   "paragraph"
+                   (when-let [span (source-span node)]
+                     [(assoc span :block-quote-start? (= block-quote-start-line (:start-line span)))])
+
+                   "block_quote"
+                   (let [bq-start (:start-line (source-span node))
+                         children (filter xml/element? (:content node))]
+                     (mapcat (fn [idx child]
+                               (walk child (when (zero? idx) bq-start)))
+                             (range)
+                             children))
+
+                   (mapcat #(walk % nil) (filter xml/element? (:content node))))))]
+    (walk document nil)))
+
+(defn- paragraph-starts-with-alert?
+  "Whether paragraph `span` opens a block quote with a GitHub Flavored Markdown alert marker."
+  [lines {:keys [start-line start-col block-quote-start?]}]
+  (boolean
+   (and block-quote-start?
+        (let [line (nth lines (dec start-line) "")
+              prefix-len (min (dec start-col) (count line))]
+          (gfm-alert-marker? (subs line prefix-len))))))
+
+(defn- paragraph-check-lines
+  "Line numbers within paragraph `span` to check for mid-sentence breaks: every line except the
+  paragraph's last line and any opening GitHub alert marker line."
+  [lines {:keys [start-line end-line] :as span}]
+  (let [first-checked (if (paragraph-starts-with-alert? lines span)
+                        (inc start-line)
+                        start-line)]
+    (range first-checked end-line)))
 
 (defn- line-flagged? [data lines line-num]
   (let [line (nth lines (dec line-num) "")]
@@ -198,13 +250,13 @@ stderr.")
 
 (defn flagged-lines
   "The sorted numbers of the lines that end mid-sentence: every line of a paragraph in the parsed
-  document but its last, unless it ends a sentence or in a hard break. `lines` is the source the
-  document was parsed from, split into lines."
+  document but its last, unless it is an opening GitHub alert marker in a block quote, ends a
+  sentence, or ends in a hard break. `lines` is the source the document was parsed from, split
+  into lines."
   ([document lines] (flagged-lines @default-data document lines))
   ([data document lines]
-   (->> (paragraphs document)
-        (keep source-span)
-        (mapcat (fn [{:keys [start-line end-line]}] (range start-line end-line)))
+   (->> (paragraph-spans document)
+        (mapcat #(paragraph-check-lines lines %))
         (filter #(line-flagged? data lines %))
         distinct
         sort)))
@@ -466,17 +518,22 @@ stderr.")
 
 (defn rewrite-paragraph
   "Rewrite a paragraph's source lines into one sentence per line, keeping its list indentation,
-  block-quote prefixes and hard line breaks. Returns {:lines [...] :uncertains [...]}."
-  ([para-lines start-col] (rewrite-paragraph @default-data para-lines start-col))
-  ([data para-lines start-col]
+  block-quote prefixes, opening GitHub alert marker and hard line breaks. Returns
+  {:lines [...] :uncertains [...]}."
+  ([para-lines start-col] (rewrite-paragraph @default-data para-lines start-col false))
+  ([data para-lines start-col] (rewrite-paragraph data para-lines start-col false))
+  ([data para-lines start-col alert?]
    (let [first-line (first para-lines)
          prefix-len (min (dec start-col) (count first-line))
          first-prefix (subs first-line 0 prefix-len)
          cont-prefix (continuation-prefix first-prefix)
          quote-depth (count (filter #(= \> %) first-prefix))
-         content-lines (into [(subs first-line prefix-len)]
-                             (map #(strip-continuation-prefix % quote-depth) (rest para-lines)))
-         segments (split-hard-break-segments content-lines)
+         first-content (subs first-line prefix-len)
+         rest-content (map #(strip-continuation-prefix % quote-depth) (rest para-lines))
+         [initial-lines body-content] (if alert?
+                                        [[first-content] rest-content]
+                                        [[] (cons first-content rest-content)])
+         segments (split-hard-break-segments body-content)
          {:keys [lines uncertains]}
          (reduce (fn [{:keys [lines uncertains]} segment]
                    (let [joined (join-segment segment)
@@ -485,14 +542,14 @@ stderr.")
                          shifted (mapv #(update % :line-offset + base) (:uncertains res))]
                      {:lines (into lines (:lines res))
                       :uncertains (into uncertains shifted)}))
-                 {:lines [] :uncertains []}
+                 {:lines initial-lines :uncertains []}
                  segments)
          prefixed (into [(str first-prefix (first lines))]
                         (map #(str cont-prefix %) (rest lines)))]
      {:lines prefixed :uncertains uncertains})))
 
-(defn- paragraph-flagged? [data lines {:keys [start-line end-line]}]
-  (boolean (some #(line-flagged? data lines %) (range start-line end-line))))
+(defn- paragraph-flagged? [data lines span]
+  (boolean (some #(line-flagged? data lines %) (paragraph-check-lines lines span))))
 
 (defn fix-text
   "Rewrite each flagged paragraph in `text` (parsed into `document`) in place.
@@ -500,17 +557,17 @@ stderr.")
   ([document text] (fix-text @default-data document text))
   ([data document text]
    (let [orig-lines (str/split text #"\r?\n" -1)
-         flagged-paras (->> (paragraphs document)
-                            (keep source-span)
+         flagged-paras (->> (paragraph-spans document)
                             (filter #(paragraph-flagged? data orig-lines %)))
          {:keys [cursor out-lines uncertains]}
          (reduce (fn [{:keys [cursor out-lines uncertains]}
-                      {:keys [start-line start-col end-line]}]
+                      {:keys [start-line start-col end-line] :as span}]
                    (let [before (subvec orig-lines (dec cursor) (dec start-line))
                          out-before (into out-lines before)
                          base-line (inc (count out-before))
                          para-lines (subvec orig-lines (dec start-line) end-line)
-                         rewritten (rewrite-paragraph data para-lines start-col)
+                         alert? (paragraph-starts-with-alert? orig-lines span)
+                         rewritten (rewrite-paragraph data para-lines start-col alert?)
                          shifted (mapv (fn [{:keys [line-offset token]}]
                                          {:line (+ base-line line-offset) :token token})
                                        (:uncertains rewritten))]

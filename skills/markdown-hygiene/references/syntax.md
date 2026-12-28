@@ -16,9 +16,9 @@ Detailed syntax rules for repository Markdown files and GitHub-rendered Markdown
 ### Checking one sentence per line
 
 `scripts/sentence_per_line.clj` parses Markdown with `cmark-gfm` and flags any paragraph line, including inside list items and blockquotes, that is followed by another line of the same paragraph and ends without `.`, `!`, `?`, or `…` (before closing emphasis, code, brackets, or quotes).
-Code blocks, tables, headings, HTML blocks, YAML frontmatter, paragraph-final lines, lines followed by a list item, and hard breaks are skipped.
+Code blocks, tables, headings, HTML blocks, YAML frontmatter, GitHub alert markers (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!CAUTION]`) opening a blockquote, paragraph-final lines, lines followed by a list item, and hard breaks are skipped.
 It prints `FILE:LINE:` for each flagged line and exits `0` when clean, `1` when any line is flagged, and `2` on an error.
-Pass `--fix` to rewrite each flagged paragraph in place while preserving list indentation, block-quote prefixes, and hard line breaks; uncertain breaks (such as abbreviations, decimals, or version numbers) are left unsplit and listed on `stderr`.
+Pass `--fix` to rewrite each flagged paragraph in place while preserving list indentation, block-quote prefixes, opening GitHub alert markers, and hard line breaks; uncertain breaks (such as abbreviations, decimals, or version numbers) are left unsplit and listed on `stderr`.
 
 ```bash
 nix run github:nhooey/document-skills#markdown-sentence-per-line -- README.md docs/*.md
