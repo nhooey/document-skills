@@ -1,0 +1,4 @@
+{"step_index":0,"source":"USER","type":"USER_INPUT","status":"DONE","content":"Summarize the checks."}
+{"step_index":1,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","tool_calls":[{"name":"read_file","args":{"Path":"\"/nix/store/00000000000000000000000000000000-agent-skill-markdown-hygiene/share/agent-skills/markdown-hygiene/harness/antigravity.md\""}}]}
+{"step_index":2,"source":"MODEL","type":"GENERIC","status":"DONE","content":"# Antigravity CLI harness notes"}
+{"step_index":3,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","content":"| Check | Status |\n| ----- | ------ |\n| Format | Done |\n| Tests | Done |"}

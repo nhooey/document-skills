@@ -1,0 +1,2 @@
+{"step_index":0,"source":"USER","type":"USER_INPUT","status":"DONE","content":"Write a long report."}
+{"step_index":1,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","content":"| Check | Status |\n| ----- | ------ |\n| Format | Done |\n<truncated 4096 bytes>\n| Tests | Done |","truncated_fields":["content"]}

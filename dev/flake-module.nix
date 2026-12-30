@@ -44,6 +44,7 @@
 
       sentencePerLine = self.packages.${system}.markdown-sentence-per-line;
       sentenceBreakData = sentencePerLine.passthru.sentenceBreakData;
+      agyMarkdownLintVersion = (lib.importTOML ../tools/agy-markdown-lint/Cargo.toml).package.version;
     in
     {
       # One check per language, each running that language's tool on its
@@ -104,6 +105,62 @@
         SENTENCE_PER_LINE = lib.getExe sentencePerLine;
       } (builtins.readFile ../scripts/bb-test-check.sh);
 
+      # agy-markdown-lint: Rust unit IR tests, CLI integration tests over
+      # standalone fixtures, and clippy (`-D warnings`).
+      checks.agy-markdown-lint = pkgs.rustPlatform.buildRustPackage {
+        pname = "agy-markdown-lint-check";
+        version = agyMarkdownLintVersion;
+        buildType = "debug";
+        src = lib.fileset.toSource {
+          root = ../.;
+          fileset = lib.fileset.unions [
+            ../tools/agy-markdown-lint/Cargo.toml
+            ../tools/agy-markdown-lint/Cargo.lock
+            ../tools/agy-markdown-lint/src
+            ../tools/agy-markdown-lint/tests
+            ../tests/fixtures/agy-markdown-lint
+          ];
+        };
+        cargoRoot = "tools/agy-markdown-lint";
+        buildAndTestSubdir = "tools/agy-markdown-lint";
+        cargoLock.lockFile = ../tools/agy-markdown-lint/Cargo.lock;
+        doCheck = true;
+        nativeCheckInputs = [ pkgs.clippy ];
+        CARGO_TARGET = pkgs.stdenv.hostPlatform.rust.rustcTargetSpec;
+        postCheck = builtins.readFile ../scripts/check_agy_markdown_lint_clippy.sh;
+        installPhase = ''
+          touch "$out"
+        '';
+      };
+
+      # antigravity-plugin: manifest, passthru metadata, root hooks.json
+      # store-path verification, symlink-free layout, and smoke execution
+      # against clean and violating transcript fixtures.
+      checks.antigravity-plugin =
+        let
+          agyPlugin = self.packages.${system}.antigravity-plugin;
+          agyLint = self.packages.${system}.agy-markdown-lint;
+        in
+        assert lib.assertMsg (
+          agyPlugin.antigravityPluginName == "document-skills"
+        ) "antigravity-plugin antigravityPluginName mismatch: ${agyPlugin.antigravityPluginName}";
+        assert lib.assertMsg (
+          agyPlugin.version == agyMarkdownLintVersion
+        ) "antigravity-plugin version mismatch: ${agyPlugin.version} != ${agyMarkdownLintVersion}";
+        pkgs.runCommand "antigravity-plugin-check" {
+          nativeBuildInputs = [
+            pkgs.findutils
+            pkgs.jq
+          ];
+          PLUGIN_ROOT = agyPlugin;
+          EXPECTED_BIN = lib.getExe agyLint;
+          EXPECTED_VERSION = agyPlugin.version;
+          FIXTURES_DIR = lib.fileset.toSource {
+            root = ../.;
+            fileset = ../tests/fixtures/agy-markdown-lint/transcripts;
+          };
+        } (builtins.readFile ../scripts/check_antigravity_plugin.sh);
+
       devshells.default = {
         devshell = {
           name = "document-skills";
@@ -114,13 +171,18 @@
         };
 
         # The test Python, for pytest's own options (`python3 -m pytest -k
-        # NAME tests`) beyond what `doc-skills test` takes, and cmark-gfm,
-        # which the sentence-per-line script parses with when `bb test` or
-        # `bb` runs it from the working tree.
+        # NAME tests`) beyond what `doc-skills test` takes, cmark-gfm for
+        # `bb test`, and the Rust toolchain for `tools/agy-markdown-lint`.
+        # Keep `agy-markdown-lint` itself out of the dev shell closure so
+        # `direnv` never rebuilds the crate on Rust edits.
         packages = [
           testPython
+          pkgs.cargo
+          pkgs.clippy
           pkgs.cmark-gfm
           pkgs.rumdl
+          pkgs.rustc
+          pkgs.rustfmt
         ];
 
         env = [
@@ -136,7 +198,7 @@
             category = "ci";
             name = "check";
             command = "nix flake check";
-            help = "Run all flake checks (treefmt, pytest, bb-test)";
+            help = "Run all flake checks (treefmt, pytest, bb-test, agy-markdown-lint, antigravity-plugin)";
           }
 
           # dev
@@ -156,7 +218,7 @@
             category = "dev";
             name = "fmt";
             command = "nix fmt";
-            help = "Format Nix, Markdown, and YAML files";
+            help = "Format Nix, Rust, Shell, Markdown, and YAML files";
           }
           {
             category = "dev";
@@ -175,14 +237,15 @@
         ];
       };
 
-      # `nix fmt` runs nixfmt over `.nix`, shfmt over `.sh`, yamlfmt over
-      # `.yaml` / `.yml`, and `markdown-sentence-per-line` plus `rumdl`
-      # over `.md`; the module also surfaces a `checks.${system}.treefmt`
+      # `nix fmt` runs nixfmt over `.nix`, rustfmt over `.rs`, shfmt over `.sh`,
+      # yamlfmt over `.yaml` / `.yml`, and `markdown-sentence-per-line` plus
+      # `rumdl` over `.md`; the module also surfaces a `checks.${system}.treefmt`
       # so `nix flake check` fails on any unformatted file.
       treefmt = {
         projectRootFile = "flake.nix";
         programs = {
           nixfmt.enable = true;
+          rustfmt.enable = true;
           shfmt.enable = true;
           yamlfmt.enable = true;
         };

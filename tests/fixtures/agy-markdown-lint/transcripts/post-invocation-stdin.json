@@ -1,0 +1,13 @@
+{
+  "conversationId": "00000000-0000-0000-0000-000000000001",
+  "rootConversationId": "00000000-0000-0000-0000-000000000001",
+  "workspacePaths": ["/workspace/project"],
+  "transcriptPath": "@TRANSCRIPT_PATH@",
+  "artifactDirectoryPath": "/workspace/.artifacts",
+  "modelName": "auto",
+  "lastUserInput": "Summarize the checks.",
+  "hookEventName": "PostInvocation",
+  "cwd": "/workspace/project",
+  "invocationNum": 0,
+  "initialNumSteps": 1
+}

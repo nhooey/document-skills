@@ -29,14 +29,23 @@ Package outputs:
 
 - `agent-skills-nhooey-document-all` — the aggregate of every skill (also `default`)
 - `agent-skill-nhooey-markdown-hygiene`
+- `agy-markdown-lint` — parser-based Rust `PostInvocation` hook binary checking Antigravity CLI terminal Markdown rendering rules (`pulldown-cmark` + `html5gum`, zero regexes)
+- `antigravity-plugin` — native Antigravity CLI plugin (`plugins/antigravity/{plugin.json,hooks.json}`) wiring `PostInvocation` to the Nix-store `agy-markdown-lint` binary
 - `markdown-sentence-per-line` — the sentence-per-line check from `markdown-hygiene`, for a repository's treefmt or checks
+
+## Antigravity CLI plugin
+
+The `antigravity-plugin` package bundles `plugins/antigravity/plugin.json` and root `plugins/antigravity/hooks.json` without duplicating `skills/`.
+Its `PostInvocation` hook runs `agy-markdown-lint` against the final `PLANNER_RESPONSE` in `transcriptPath`, failing open with `{}` on clean replies, tool-only steps, or unreadable transcripts.
+When a reply misses an Antigravity CLI rendering workaround from `markdown-hygiene/harness/antigravity.md`, it emits non-blocking `injectSteps` naming the missed constructs and prompts loading `markdown-hygiene/harness/antigravity.md` if it has not been read since the latest `CHECKPOINT`.
 
 ## Development
 
 ```bash
 nix develop      # enter the dev shell; run `menu` to list commands
-fmt              # nixfmt over *.nix, prettier over *.md / *.yaml / *.yml
+fmt              # nixfmt, rustfmt, shfmt, yamlfmt, markdown-sentence-per-line, and rumdl
 doc-skills test  # pytest tests: every test; name skills to run only theirs
 bb test          # the Babashka tests, tests/*/*_test.clj
-check            # nix flake check: the treefmt check and all the tests
+cargo test --manifest-path tools/agy-markdown-lint/Cargo.toml
+check            # nix flake check: treefmt, pytest, bb-test, agy-markdown-lint, and antigravity-plugin
 ```

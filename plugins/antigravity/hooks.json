@@ -1,0 +1,11 @@
+{
+  "document-skills": {
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": "@agyMarkdownLint@/bin/agy-markdown-lint",
+        "timeout": 5
+      }
+    ]
+  }
+}

@@ -1,0 +1,2 @@
+{"step_index":0,"source":"USER","type":"USER_INPUT","status":"DONE","content":"Summarize the checks."}
+{"step_index":1,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","content":"| Check | Status |\n| ----- | ------ |\n| Format | Done |\n| | |\n| Tests | Done |\n\n- Item one.\n- Item two.\n\n---\n\n## Next steps\n\nAll checks passed."}

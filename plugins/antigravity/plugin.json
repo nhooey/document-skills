@@ -1,0 +1,10 @@
+{
+  "name": "document-skills",
+  "version": "0.1.0",
+  "description": "Antigravity PostInvocation Markdown compliance hook enforcing agy terminal rendering workarounds from markdown-hygiene/harness/antigravity.md.",
+  "author": {
+    "name": "Neil Hooey"
+  },
+  "homepage": "https://github.com/nhooey/document-skills",
+  "repository": "https://github.com/nhooey/document-skills"
+}
