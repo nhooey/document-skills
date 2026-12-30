@@ -122,9 +122,56 @@
               inherit sentenceBreakData;
             };
           } (builtins.readFile ./scripts/build_sentence_per_line.sh);
+
+          # Parser-based Antigravity CLI PostInvocation Markdown compliance linter.
+          agyMarkdownLintVersion = (lib.importTOML ./tools/agy-markdown-lint/Cargo.toml).package.version;
+          agyMarkdownLint = pkgs.rustPlatform.buildRustPackage {
+            pname = "agy-markdown-lint";
+            version = agyMarkdownLintVersion;
+            src = lib.fileset.toSource {
+              root = ./.;
+              fileset = lib.fileset.unions [
+                ./tools/agy-markdown-lint/Cargo.toml
+                ./tools/agy-markdown-lint/Cargo.lock
+                ./tools/agy-markdown-lint/src
+              ];
+            };
+            cargoRoot = "tools/agy-markdown-lint";
+            buildAndTestSubdir = "tools/agy-markdown-lint";
+            cargoLock.lockFile = ./tools/agy-markdown-lint/Cargo.lock;
+            doCheck = false;
+            meta = {
+              description = "Parser-based Antigravity CLI PostInvocation Markdown compliance linter";
+              license = lib.licenses.mit;
+              mainProgram = "agy-markdown-lint";
+            };
+          };
+
+          # Native Antigravity plugin `document-skills`: plugins/antigravity/
+          # with its root PostInvocation hooks.json wired to the Nix-store
+          # agy-markdown-lint binary. Exposes `passthru.antigravityPluginName`
+          # and `passthru.version` for agent-plugins-nix's `mkAntigravityPluginDir`.
+          antigravityPlugin =
+            let
+              manifest = lib.importJSON ./plugins/antigravity/plugin.json;
+              hooksJson = pkgs.replaceVars ./plugins/antigravity/hooks.json {
+                inherit agyMarkdownLint;
+              };
+            in
+            pkgs.runCommand "antigravity-plugin-${manifest.name}-${manifest.version}" {
+              nativeBuildInputs = [ pkgs.jq ];
+              pluginJson = ./plugins/antigravity/plugin.json;
+              inherit hooksJson;
+              passthru = {
+                antigravityPluginName = manifest.name;
+                inherit (manifest) version;
+              };
+            } (builtins.readFile ./scripts/build_antigravity_plugin.sh);
         in
         {
           packages = base.packages.${system} // {
+            agy-markdown-lint = agyMarkdownLint;
+            antigravity-plugin = antigravityPlugin;
             markdown-sentence-per-line = sentencePerLine;
           };
         };

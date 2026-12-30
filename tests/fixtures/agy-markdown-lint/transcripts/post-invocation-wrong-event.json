@@ -1,0 +1,8 @@
+{
+  "conversationId": "00000000-0000-0000-0000-000000000003",
+  "transcriptPath": "@TRANSCRIPT_PATH@",
+  "hookEventName": "PreInvocation",
+  "cwd": "/workspace/project",
+  "invocationNum": 0,
+  "initialNumSteps": 0
+}

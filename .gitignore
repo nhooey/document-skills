@@ -18,3 +18,6 @@
 
 /.direnv/
 /.envrc.local
+
+# Rust build artifacts for tools/agy-markdown-lint
+/tools/agy-markdown-lint/target/

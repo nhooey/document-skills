@@ -1,0 +1,3 @@
+{"step_index":0,"source":"USER","type":"USER_INPUT","status":"DONE","content":"Check the repo."}
+{"step_index":1,"source":"MODEL","type":"PLANNER_RESPONSE","status":"DONE","content":"| A | B |\n| - | - |\n| 1 | 2 |\n| 3 | 4 |"}
+{"step_index":2,"source":"MODEL","type":"GENERIC","status":"DONE","exit_code":0,"content":"Command exited with code 0."}
