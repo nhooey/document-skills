@@ -89,6 +89,7 @@ Avoid escaping marks that are not interpreted in that position, since needless b
 - **Angle brackets and entities:** `<` followed by a letter, `/`, `!`, or `?` parses as an HTML tag and vanishes (`<config>` disappears; write `\<config\>` or `` `<config>` ``, while `a < b` is safe); escape literal entities such as `\&copy;`.
 - **Line-start block triggers:** escape `#`, `-`, `+`, `*`, `>`, or `1\.` when a literal line starts with them, and avoid a bare `---` or `===` directly under a paragraph line (it becomes a setext heading).
 - **Word-edge underscores and links:** `snake_case_name` is safe in CommonMark/GFM, while `_leading`, `trailing_`, `*`, and `~one~`/`~~two~~` format text; escape `\[draft\]` where brackets could match a reference link.
+- **Spaces or parentheses in link destinations:** wrap any relative path or URL containing spaces or unbalanced parentheses in angle brackets (`[01 Token issuer](<01 Token issuer/_0-overview.md#desired-state>)`), because CommonMark refuses to parse unbracketed destinations containing spaces and `<...>` stays cleaner in diffs than `%20` escapes.
 
 ## Safe Mermaid diagrams
 
