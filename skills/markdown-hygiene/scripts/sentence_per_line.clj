@@ -35,7 +35,8 @@
 ;; compiled UCD + CLDR EDN file named by `SENTENCE_BREAK_DATA`.
 
 (ns sentence-per-line
-  (:require [babashka.process :as process]
+  (:require [babashka.cli :as cli]
+            [babashka.process :as process]
             [clojure.data.xml :as xml]
             [clojure.edn :as edn]
             [clojure.string :as str]))
@@ -131,28 +132,31 @@ stderr.")
 
 ;; Pure core: CLI argument parsing and check mode
 
+(def ^:private cli-spec
+  {:fix  {:coerce :boolean
+          :desc "Rewrite flagged paragraphs in place"}
+   :help {:alias :h
+          :coerce :boolean
+          :desc "Show usage help"}})
+
 (defn parse-args
   "Parse CLI arguments into a mode map:
   {:mode :help}, {:mode :check :files [...]}, {:mode :fix :files [...]}, or {:error msg}."
   [args]
-  (loop [remaining args
-         fix? false
-         files []]
-    (if (empty? remaining)
-      (if (empty? files)
-        {:error usage}
-        {:mode (if fix? :fix :check) :files files})
-      (let [[arg & more] remaining]
-        (cond
-          (#{"-h" "--help"} arg) {:mode :help}
-          (= "--" arg)
-          (let [all-files (into files more)]
-            (if (empty? all-files)
-              {:error usage}
-              {:mode (if fix? :fix :check) :files all-files}))
-          (= "--fix" arg) (recur more true files)
-          (str/starts-with? arg "-") {:error (str "Unknown option: " arg "\n\n" usage)}
-          :else (recur more fix? (conj files arg)))))))
+  (try
+    (let [opts (cli/parse-opts args {:spec cli-spec
+                                     :restrict true
+                                     :no-keyword-opts true})
+          files (vec (get-in (meta opts) [:org.babashka/cli :args]))]
+      (cond
+        (:help opts) {:mode :help}
+        (empty? files) {:error usage}
+        :else {:mode (if (:fix opts) :fix :check) :files files}))
+    (catch clojure.lang.ExceptionInfo e
+      (let [{:keys [type msg]} (ex-data e)]
+        (if (= :org.babashka/cli type)
+          {:error (str (or msg (ex-message e)) "\n\n" usage)}
+          (throw e))))))
 
 (defn blank-front-matter
   "The text with a leading YAML front matter block's lines emptied, so line numbers still match
